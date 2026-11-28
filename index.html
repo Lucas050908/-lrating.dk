@@ -158,7 +158,8 @@ label{font-weight:600;display:grid;gap:6px}
 .week:hover{transform:translateY(-4px)}
 html.trw body{visibility:hidden}
 /* Lange ord uden mellemrum (fx et ølnavn, en bruger har skrevet) må ikke gøre siden bredere end skærmen */
-#app{overflow-wrap:anywhere}#app :is(.btn,.chip,.ghost,.tag,.pill,.cta,select,input,textarea,.calhead,.mb span:first-child){overflow-wrap:normal}
+#app{overflow-wrap:anywhere}
+#app th,.stat small,.hint{hyphens:auto}#app th{overflow-wrap:normal}   /* i en tabel får kolonnerne ellers kun ét bogstavs bredde (Sammenlign: "Udseen-de") */#app :is(.btn,.chip,.ghost,.tag,.pill,.cta,select,input,textarea,.calhead,.mb span:first-child){overflow-wrap:normal}
 #app :is(h1,h2,h3){hyphens:auto;hyphenate-limit-chars:10 4 4}
 .wk .thumb{height:110px}.wk h3{font-size:21px}.wk .big{font-size:44px}
 @media(max-width:480px){.week .wk{grid-template-columns:64px minmax(0,1fr) auto;gap:12px}.wk .thumb{height:84px}.wk h3{font-size:17px}.wk .big{font-size:36px}#app button.ghost{white-space:normal;text-align:center}.agr>div{grid-template-columns:40px minmax(0,1fr) auto;row-gap:0}.agr>div>:first-child{grid-row:1/3}.agr>div>.meta{grid-column:2;grid-row:2}.agr>div>.big{grid-column:3;grid-row:1/3}}
@@ -266,6 +267,8 @@ html.trw body{visibility:hidden}
 .rnb{width:40px;min-height:40px;padding:0;border-radius:50%;background:var(--nv2);border:1px solid var(--ln);color:var(--tx);font-size:22px;font-weight:700;line-height:1;box-shadow:none}
 .rnv{min-width:42px;text-align:center;font:700 18px Sora,sans-serif;font-variant-numeric:tabular-nums}
 @media(max-width:620px){.rate{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l n" "s s";padding:6px 0}.rate .st{justify-content:space-between}}
+/* Smagningens stemmeseddel står i en smal kolonne, også på brede skærme. Er der ikke plads til navn, stjerner og tal på én linje, kommer stjernerne på linjen under (ellers blev "Øl A" klemt til ét bogstav i bredden) */
+.tform{container-type:inline-size}@container (max-width:540px){.rate{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l n" "s s";padding:6px 0}.rate .st{justify-content:space-between}}
 .rate>span{font-weight:600}
 .st{display:flex;gap:2px}
 .st button{width:44px;min-height:44px;padding:0;background:transparent;border-radius:50%;color:rgba(143,182,227,.35)}
@@ -1055,7 +1058,7 @@ function home(){const L=enrich(),Rv=reviews().slice().sort((a,b)=>b.date.localeC
   </div>${(e=>`<a class="nextev" href="#kalender"><b>${e.left===0?'I dag':e.left===1?'I morgen':'Om '+e.left+' dage'}</b> er det ${esc(e.n)} · Se ølkalenderen →</a>`)(nextEvent())}${fyBox(4,'home')}</div>
   <section class="band"><div class="wrap main">
    <div><div class="head"><h2 id="alle">${F.q?`Resultater for “${esc(F.q)}”`:'Højest bedømt lige nu'}</h2>
-    <label for="sort" style="display:flex;align-items:center;gap:8px;font-weight:400">Sortér<select id="sort"><option value="score">Højeste score</option><option value="new">Nyeste</option><option value="count">Flest bedømmelser</option><option value="abv">Stærkeste</option><option value="name">Navn A–Å</option></select></label></div>
+    <label for="sort" style="display:flex;align-items:center;gap:8px;font-weight:400;white-space:nowrap">Sortér<select id="sort"><option value="score">Højeste score</option><option value="new">Nyeste</option><option value="count">Flest bedømmelser</option><option value="abv">Stærkeste</option><option value="name">Navn A–Å</option></select></label></div>
     <div class="chips" id="chips" style="margin-bottom:20px">${['',...Object.keys(STYLES)].map(s=>`<button type="button" class="chip" data-style="${esc(s)}" aria-pressed="${F.style===s}">${s||'Alle'}</button>`).join('')}</div>
     <p id="fNote" class="fnote" hidden aria-live="polite"></p>
     <details class="more"${F.maxPrice||F.minAbv||F.maxAbv||F.ftags.length||F.untried||F.withImg?' open':''}><summary>Flere filtre</summary><div class="fgrid">

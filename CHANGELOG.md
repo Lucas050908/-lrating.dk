@@ -4,6 +4,16 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (18:54–19:13): ord, der knækkede midt i
+- **Fundet ved at gennemse skærmbilleder:** `#app` har `overflow-wrap:anywhere`, så lange ord fra brugerne ikke gør siden for bred. Det lader også alle andre ord knække hvor som helst, når der er trangt. Et script har gennemgået 28 sider i 4 bredder på dansk og engelsk og fundet:
+  - **Smagningens stemmeseddel:** "Øl A" blev klemt til ét bogstav i bredden, så bogstaverne stod under hinanden, på tablet og pc (kolonnen er smal). Nu kommer stjernerne på linjen under, når der ikke er plads (container query på `.tform`).
+  - **"Sortér"** ved siden af sorteringen på forsiden og Alle øl stod som "Sort / ér" på alle skærmbredder. Nu holdes ordet samlet.
+  - **Sammenlign** på en smal telefon: "Udseen / de" og "Bedøm / melser". Nu deles ord i tabeller kun med bindestreg ("Bedøm-melser").
+  - **Tallene på forsiden** ("bedømmels / er") og hjælpeteksterne får også bindestreg, når de må deles.
+- Tilbage er kun lange navne på øl og bryggerier ved 320 px (fx "Limfjordsporter" på engelsk). De skal kunne deles, så siden ikke bliver for bred.
+- **Test:** `test_site.py` tjekker de tre steder (og fejler på den gamle udgave).
+- Layout i 4 bredder på dansk og engelsk er kørt igen: ingen vandret scroll.
+
 ### Aften (18:41–18:54): skærmbilleder gennemgået
 - **Dagbogen** skrev "mest drukne stil". Det handler om at drikke og ikke om at smage, og den engelske tekst sagde allerede "most tasted style". Nu står der "oftest smagte stil" (tallet er, hvor mange øl af stilen man har bedømt).
 - **Scan-knappen i søgefeltet på forsiden var usynlig:** Knappen fik den mørke baggrund fra søgeknappen ved siden af, og ikonet er tegnet i samme mørke farve. Man så kun en tom mørk cirkel. Sådan har det været fra starten. Nu er knappen gennemsigtig på den hvide pille, ikonet kan ses, og der er luft til "Søg". Kontrasttesten målte kun tekst, så den fangede det ikke. Nu måler `kontrast.py` også ikoner (mindst 3:1 mod baggrunden) i alle 30 farvekombinationer, og `test_site.py` tjekker knappen. Alt består.

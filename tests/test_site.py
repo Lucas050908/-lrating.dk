@@ -408,6 +408,20 @@ with sync_playwright() as p:
     pg.keyboard.press('Enter'); pg.wait_for_timeout(200); hd=pg.evaluate("(()=>{const e=document.activeElement;return [e.tagName,!!e.closest('#app')]})()")
     check('fokus: første Tab viser "Gå til indhold", og Enter springer menuen over til sidens overskrift',sk==['skipBtn',True] and hd==['H1',True],(sk,hd))
     c.close()
+    # ord må ikke knække midt i (uden bindestreg) i sidens egne tekster: smagningens "Øl A" ved 768 px, "Sortér" og overskrifterne i Sammenlign ved 320 px
+    BROKEN=r"""q=>[...document.querySelectorAll(q)].flatMap(el=>{const out=[];const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const re=/[^\s-]+/g;let m;while((m=re.exec(n.nodeValue))){const r=document.createRange();r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);const rs=[...r.getClientRects()].filter(x=>x.width>.5);if(rs.length>1&&Math.abs(rs[0].top-rs[1].top)>3&&!/-$/.test(n.nodeValue.slice(0,m.index+m[0].length)))out.push(m[0])}}return out})"""
+    st_w={'me':'Lucas','beers':[{'id':'w1','name':'Ølen','brewery':'Bryg','style':'Pilsner','abv':5,'size':'33 cl flaske','date':'2026-11-20','addedBy':'Lucas','img':''},{'id':'w2','name':'Anden','brewery':'Bryg','style':'IPA','abv':6,'size':'33 cl flaske','date':'2026-11-20','addedBy':'Lucas','img':''}],'reviews':[],
+          'tast':[{'id':'tw1','name':'Smagning','host':'Lucas','blind':True,'revealed':False,'beers':['A','B'],'votes':{}}]}
+    bw={}
+    for w,h,q in [(768,'#smagning-tw1','#voteForm .rate>span'),(1280,'#alle','label[for=sort]'),(320,'#sammenlign','#app th')]:
+        c=b.new_context(viewport={'width':w,'height':900},service_workers='block'); c.route(f'https://{HOST}/**',Mock().handle); pg=c.new_page()
+        pg.add_init_script("if(!localStorage.getItem('olrating-v1'))localStorage.setItem('olrating-v1',%s);"%json.dumps(json.dumps(st_w)))
+        pg.goto(URL+h); pg.wait_for_timeout(900)
+        if h=='#sammenlign': pg.select_option('#cmp0','w1'); pg.select_option('#cmp1','w2'); pg.wait_for_timeout(400)
+        if q=='#app th': bw[h]=(pg.eval_on_selector_all(q,'e=>e.length'),[x for x in pg.eval_on_selector_all(q,'e=>e.map(t=>{const cs=getComputedStyle(t);return cs.overflowWrap+"/"+cs.hyphens})') if x!='normal/auto'])   # her må ord kun deles ved bindestreg (hyphens:auto), ikke hvor som helst
+        else: bw[h]=(pg.eval_on_selector_all(q,'e=>e.length'),pg.evaluate(BROKEN,q))
+        c.close()
+    check('ord: ingen ord knækker midt i på smagningens stemmeseddel eller ved Sortér, og Sammenlign har plads til overskrifterne',all(n>0 and not r for n,r in bw.values()),bw)
     # adresser, der er skrevet forkert eller er blevet ødelagt undervejs (fx et % der ikke er kodet), må ikke få siden til at gå ned
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.route(f'https://{HOST}/**',Mock().handle); pg=c.new_page(); perr=[]
     pg.on('pageerror',lambda e:None if WK_NOISE(str(e)) else perr.append(str(e))); pg.goto(URL); pg.wait_for_timeout(800); badh=[]

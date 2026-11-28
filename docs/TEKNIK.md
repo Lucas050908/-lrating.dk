@@ -124,6 +124,7 @@
 ### Lange ord
 - `#app{overflow-wrap:anywhere}` lader lange ord uden mellemrum knække, så brugerindhold ikke kan gøre siden bredere end skærmen. Knapper, mærkater og formularfelter er undtaget.
 - Overskrifter har `hyphens:auto`, så lange sammensatte ord får bindestreg, hvor browseren har en ordbog til sproget.
+- `overflow-wrap:anywhere` gør også, at en tekst i en trang kolonne (flex eller grid med `minmax(0,…)`) kan blive klemt til ét bogstav i bredden. Derfor: tabeloverskrifter har `overflow-wrap:normal` og `hyphens:auto`, tal-mærkater (`.stat small`) og `.hint` har `hyphens:auto`, "Sortér" har `white-space:nowrap`, og smagningens stemmeseddel (`.tform`) lægger stjernerne på en ny linje med en container query, når den er under 540 px bred. Brug `white-space:nowrap` på korte etiketter ved siden af et felt.
 - **Skjulte filfelter:** `.drop input` og `.sr` har `padding:0`, `min-height:0` og `overflow:hidden`, og filfeltet i billedfeltet ligger i feltets hjørne (`left:0;top:0`). Safari regner ellers filfeltets indbyggede knaptekst med i sidens bredde, hvis feltet tilfældigvis står tæt på højre kant.
 
 ### Offline
