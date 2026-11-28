@@ -91,7 +91,9 @@ with sync_playwright() as p:
     # delete with undo window
     A.goto(URL+'#beer-ub1'); A.wait_for_timeout(600); A.click('#delBeer'); A.wait_for_timeout(3000)
     check('A: delete waits for undo window','ub1' in M.t['beers'] and len(ls(A)['beers'])==0)
-    A.wait_for_timeout(10500)
+    for _ in range(50):   # sletningen sker ca. 11 sekunder efter tryk; på en travl maskine kan det tage lidt længere
+        if not M.t['beers'] and not M.t['reviews'] and not M.store: break
+        A.wait_for_timeout(500)
     check('A: beer and reviews deleted from db',not M.t['beers'] and not M.t['reviews'],(list(M.t['beers']),list(M.t['reviews'])))
     check('A: image deleted from storage',len(M.store)==0,list(M.store))
     Bp.evaluate("sbSync()"); Bp.wait_for_timeout(1500)

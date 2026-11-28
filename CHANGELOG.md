@@ -4,6 +4,12 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (19:26–19:48): Nyt på siden
+- **"Nyt på siden"** har et nyt punkt øverst: "Se, hvad der ikke er delt" (Min profil og øllens side siger nu, når noget kun ligger på telefonen). På engelsk: "See what hasn't been shared".
+- **`FUNKTIONER.md`:** Smagningens nye besked uden net og stjernerne på egen linje er beskrevet.
+- **Tilfældige klik igen:** 3.000 handlinger mere på den nyeste udgave, ingen fejl.
+- **`test_sync.py`:** Tjekket af, at en slettet øl forsvinder fra databasen, ventede fast 10,5 sekunder. Da fem tests kørte på én gang, nåede sletningen det ikke (den sker efter ca. 11 sekunder). Nu venter testen, til øllen er væk (højst 25 sekunder). Siden virkede.
+
 ### Aften (19:14–19:26): et link til en smagning uden net
 - **Fundet:** Åbnede man et link til en smagning uden forbindelse, stod der "Henter smagningen…" for altid. Beskeden om, at den ikke kunne hentes, forsvandt efter 3 sekunder, og der var ingen vej videre. Nu står der "Smagningen kunne ikke hentes. Tjek forbindelsen, og prøv igen." med en knap, der prøver igen.
 - **Test:** `test_sync.py` åbner linket uden net og trykker "Prøv igen", når nettet er tilbage.

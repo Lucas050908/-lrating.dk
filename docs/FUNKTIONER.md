@@ -185,6 +185,7 @@ Alt hvad ølrating.dk og apps kan. Holdes opdateret ved hver ændring.
 - **Opret:** Værten giver smagningen et navn og skriver 2 til 12 øl, én pr. linje. Blindsmagning er slået til som standard.
 - **Vær med:** Gæster åbner linket, scanner QR-koden eller skriver koden. De giver hver øl en karakter fra 1 til 5, gerne med kommatal. Flere kan stemme på samme telefon ved at skrive et nyt navn.
 - **Blindsmagning:** Øllene vises som "Øl A, B, C", indtil resultatet er afsløret.
+- **Uden net:** Åbner man et link til en smagning uden forbindelse, står der, at den ikke kunne hentes, med knappen "Prøv igen". På smalle skærme og i den smalle kolonne på pc står stjernerne på linjen under øllens navn.
 - **Afsløring:** Kun værten kan afsløre. Ranglisten vises hos alle inden for få sekunder, nedefra og op, med vinderen til sidst. Hver øl viser gennemsnit, antal stemmer og din egen karakter.
 - **Bagefter:** Værten kan åbne for flere stemmer eller slette smagningen for alle. "Del resultatet som billede" laver et billede med aftenens vinder og resten af ranglisten.
 - **Ud fra ønskelisten:** Har du mindst to øl på din ønskeliste, kan knappen "Brug min ønskeliste" fylde dem ind, når du opretter en smagning.
