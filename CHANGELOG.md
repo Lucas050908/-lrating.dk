@@ -4,6 +4,12 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (20:52–21:11): punktum på engelsk i felterne
+- **På engelsk stod der "4,6" i Genstande-feltet og "5,0" som eksempel i Alkohol %.** Nu bruger de samme tegn som resten af siden: 4.6 og 5.0 på engelsk, 4,6 og 5,0 på dansk. Begge dele kunne tastes før og kan stadig.
+- **Delebillederne på engelsk** er set igennem med lange navne. De er i orden.
+- **Andet tjekket uden fejl:** alle filer, som `manifest.webmanifest`, `sw.js` og `index.html` henviser til, findes; søgning med en tekst på 20.000 tegn i 600 øl tager under 0,1 sekund.
+- **`test_en.py`:** Tjekker tegnet i felterne på dansk og engelsk.
+
 ### Aften (20:22–20:52): delebilleder med lange navne
 - **Lange navne gik ud over kanten på delebillederne.** På øllens delekort blev en lang bryggeri-linje skåret af i begge sider (stil og alkohol forsvandt), og et langt ord uden mellemrum i øllens, turens eller smagningens navn løb ud af billedet. Nu afkortes de med "…", og stil og alkohol kan altid ses. Fundet ved at lave alle fem slags delebilleder med navne på 60 og 80 tegn og se på dem.
 - **`test_site.py`:** Måler hver tekst, der tegnes på delebillederne (smagning, øl, byttur, topliste), og fejler, hvis noget går ud over kanten. Fejlede på den gamle udgave.

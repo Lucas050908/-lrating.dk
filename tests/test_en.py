@@ -94,6 +94,8 @@ def crawl(b,lang):
     pg.fill('#bAbv','0,3'); pg.wait_for_timeout(150); grab('abv1'); pg.fill('#bAbv','3'); pg.wait_for_timeout(150); grab('abv2'); pg.fill('#bAbv','7'); pg.wait_for_timeout(150); grab('abv3'); pg.fill('#bAbv','11'); pg.wait_for_timeout(150); grab('abv4')
     for v in ['5','25','45','70','110']: pg.fill('#bIbu',v); pg.wait_for_timeout(120); grab('ibu'+v)
     pg.goto(URL+'#tilfoej'); pg.wait_for_timeout(400); pg.fill('#bName','Skærgard Pilsner'); pg.wait_for_timeout(500); grab('#tilfoej+dublet')
+    dec=(pg.get_attribute('#bAbv','placeholder'),); pg.goto(URL+'#genstande'); pg.wait_for_timeout(300); dec+=(pg.input_value('#uAbv'),)
+    check(f'[{lang}] decimal sign in default field values (English 5.0 and 4.6, Danish 5,0 and 4,6)',dec==(('5.0','4.6') if lang=='en' else ('5,0','4,6')),dec)
     pg.goto(URL+'#beer-a1'); pg.wait_for_timeout(400); pg.click('#wishBtn'); pg.wait_for_timeout(200); grab('#beer+ønske'); pg.click('[data-unit]'); pg.wait_for_timeout(200); grab('#beer+genstand')
     if pg.query_selector('[data-editrev]'): pg.click('[data-editrev]'); pg.wait_for_timeout(300); grab('#beer+retanm')
     pg.goto(URL+'#beer-a1'); pg.wait_for_timeout(400)
