@@ -4,6 +4,11 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (21:31–21:53): høj kontrast
+- **Med høj kontrast (tvungne farver, fx i Windows) kunne man ikke se, hvor mange stjerner man havde givet.** Alle fem stjerner blev hvide, og valgte filtre, faner og år så ud som de andre. Nu får valgte stjerner og knapper systemets markeringsfarve, og de andre stjerner den grå systemfarve. Tallet ved siden af stjernerne viste altid karakteren.
+- **`test_site.py`:** Tjekker i Chromium, at valgte stjerner og knapper kan skelnes fra de andre med tvungne farver.
+- **Andet tjekket uden fejl:** 16 × 5 runder gennem alle sider i én fane: hukommelsen holder sig på ca. 2 MB, og der kommer ikke flere lyttere til (ingen læk). Fokusringe er streger (outline), så de ses også med tvungne farver.
+
 ### Aften (21:11–21:31): større tekstafstand på en lille skærm
 - **Knappen "Mangler din øl? Tilføj den"** gik ud over kanten på en 320 px bred skærm, når teksten får større afstand mellem bogstaver og ord (det kan man slå til i nogle browsere og apps for at læse lettere, WCAG 1.4.12). Nu brydes teksten i stedet. På engelsk var den 28 px for bred.
 - **`tests/layout.py`** går nu alle 25 sider igennem en gang til i 320 px med den større tekstafstand, på dansk og engelsk. Fejlede på den gamle udgave.

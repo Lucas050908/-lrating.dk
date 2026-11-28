@@ -537,6 +537,16 @@ with sync_playwright() as p:
         pg.click('#scanAdd'); pg.wait_for_selector('#scan:not([hidden])',timeout=8000); pg.keyboard.press('Escape'); pg.wait_for_timeout(700); h1=pg.evaluate('location.hash'); pg.go_back(); pg.wait_for_timeout(700)
         check('scanner: efter Esc fører tilbage-knappen til siden før',h1=='#tilfoej' and pg.evaluate('location.hash')=='#alle',(h1,pg.evaluate('location.hash')))
         c.close(); b2.close()
+    # tvungne farver (fx Windows' høj kontrast): valgte stjerner og valgte knapper skal stadig se anderledes ud end de andre. Kun Chromium kan efterligne det.
+    if os.environ.get('BROWSER','chromium')=='chromium':
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',forced_colors='active',reduced_motion='reduce'); c.route(f'https://{HOST}/**',Mock().handle); pg=c.new_page()
+        pg.goto(URL+'robots.txt'); pg.evaluate("()=>localStorage.setItem('olrating-v1',JSON.stringify({me:'Lucas',langSet:1,beers:[{id:'fc1',name:'Kontrastøl',brewery:'Bryg',style:'Pilsner',addedBy:'A',date:'2026-11-01',img:''}],reviews:[]}))")
+        pg.goto(URL+'#beer-fc1'); pg.wait_for_timeout(900); pg.click('.rate >> nth=0 >> [data-star="3"]'); pg.wait_for_timeout(200)
+        st=pg.evaluate("(()=>{const r=document.querySelector('.rate'),c=s=>getComputedStyle(r.querySelector(s)).color;return [c('[data-star=\"1\"]'),c('[data-star=\"5\"]')]})()")
+        pg.goto(URL+'#toplisten'); pg.wait_for_timeout(500)
+        ch=pg.evaluate("[getComputedStyle(document.querySelector('[data-tab][aria-pressed=true]')).backgroundColor,getComputedStyle(document.querySelector('[data-tab][aria-pressed=false]')).backgroundColor]")
+        check('tvungne farver: valgte stjerner og valgte knapper kan skelnes fra de andre',st[0]!=st[1] and ch[0]!=ch[1],(st,ch))
+        c.close()
     # siden må ikke hoppe, mens den indlæses (Cumulative Layout Shift under 0,1, som Google kalder god). Måles kun i Chromium.
     if os.environ.get('BROWSER','chromium')=='chromium':
         cls={}

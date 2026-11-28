@@ -489,6 +489,9 @@ footer .wrap{position:relative;z-index:2}
 .editx{min-height:56px}
 .mbrow{display:flex;align-items:center;gap:8px}.mbrow>.mini{flex:1;min-width:0}.mbrow>button{flex:none;min-height:36px;padding:6px 14px;font-size:14px}@media(max-width:420px){.mbrow .big{display:none}}
 .fnote{margin:-8px 0 16px;padding:10px 14px;border-radius:12px;background:rgba(255,200,90,.12);border:1px solid rgba(255,200,90,.35);font-size:15px}.fnote .lnk{font-weight:700}
+/* Tvungne farver (fx Windows' høj kontrast): baggrunde og farver bliver erstattet af systemets, så valgte stjerner og knapper ville se ud som de andre */
+@media (forced-colors:active){.st button{color:GrayText}.st button.on{color:Highlight}.st button.part::after{forced-color-adjust:none;background:Highlight}
+  [aria-pressed=true]{forced-color-adjust:none;background:Highlight!important;color:HighlightText!important;border-color:Highlight!important}}
 </style>
 <script>/* Kan siden ikke læse lageret i browseren (alle cookies og data er blokeret), bruges et lager i hukommelsen, så siden stadig virker.
    Så forsvinder det, man laver, når siden lukkes, og det står på Min profil. */
