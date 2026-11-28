@@ -100,6 +100,7 @@ Alt hvad ølrating.dk og apps kan. Holdes opdateret ved hver ændring.
 - Hver kategori (udseende, duft, smag, fylde og helhed) får en karakter fra 1,0 til 5,0.
 - Et tryk på en stjerne giver et helt tal. Med − og + ved siden af retter man i trin på 0,1, fx fra 4,0 til 3,7. Tallet står mellem de to knapper, og den sidste stjerne bliver kun delvist fyldt.
 - Det gælder også, når man stemmer i en smagning.
+- Med tastaturet: Tab går til stjernerne i en kategori, og pilene vælger flere eller færre stjerner (Home og End giver 1 og 5). Næste Tab går til − og + og derefter til næste kategori.
 - Gamle bedømmelser med hele tal virker som før.
 
 ### Alkoholfri øl

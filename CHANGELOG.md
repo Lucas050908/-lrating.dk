@@ -4,6 +4,10 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (21:53–22:09): stjerner med tastaturet
+- **Pilene virker nu i stjernerne.** Stjernerne er markeret som en radiogruppe for skærmlæsere, men pilene gjorde ingenting, og hver af de 25 stjerner i en bedømmelse var sin egen Tab-plads. Nu er der én Tab-plads pr. kategori (den valgte stjerne), pil højre/venstre (og op/ned) vælger én stjerne mere eller mindre, og Home/End giver 1 og 5. Gælder også smagninger.
+- **`test_site.py`:** Tjekker pile, Home, End og Tab-pladserne.
+
 ### Aften (21:31–21:53): høj kontrast
 - **Med høj kontrast (tvungne farver, fx i Windows) kunne man ikke se, hvor mange stjerner man havde givet.** Alle fem stjerner blev hvide, og valgte filtre, faner og år så ud som de andre. Nu får valgte stjerner og knapper systemets markeringsfarve, og de andre stjerner den grå systemfarve. Tallet ved siden af stjernerne viste altid karakteren.
 - **`test_site.py`:** Tjekker i Chromium, at valgte stjerner og knapper kan skelnes fra de andre med tvungne farver.

@@ -113,6 +113,7 @@
 - `rateSet(række, værdi)` er det eneste sted, værdien ændres: den afrunder til én decimal, holder den mellem 1 og 5, sætter `data-v`, og markerer stjernerne. Hele stjerner får klassen `on`. Den stjerne, der kun er delvist fyldt, får `part` og `--f` (fx `70%`), og en CSS-maske tegner den fyldte del.
 - `cleanRev()` gemmer nu én decimal i stedet for at afrunde til hele tal. Databasen gemmer karaktererne som JSON, så den skulle ikke ændres.
 - Tallet vises med komma på dansk og punktum på engelsk (`fmt`). `setLang` kalder `rateSet` igen, så tal, der allerede er valgt, følger sproget.
+- **Tastatur:** Stjernerne er en radiogruppe (`role=radiogroup`/`radio`). Kun én stjerne pr. række har `tabindex=0` (`tabStar(v)`: den valgte, ellers den første), så Tab springer fra række til række. Pil højre/op og venstre/ned flytter én stjerne og vælger den, Home og End vælger 1 og 5 (en `keydown`-lytter på `document`, der stopper, før swipe-siden får pilene). − og + kan stadig nås med Tab.
 - **Tvungne farver** (`@media (forced-colors:active)`, fx Windows' høj kontrast): browseren erstatter farver og baggrunde med systemets. Valgte stjerner får `Highlight`, de andre `GrayText`, og den delvist fyldte stjerne tegnes med `forced-color-adjust:none`. Alle knapper med `aria-pressed=true` (filtre, faner, år) får `Highlight` som baggrund. `test_site.py` tjekker det i Chromium.
 
 ### Forslag til logo (`img/logoer/`)

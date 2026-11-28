@@ -72,6 +72,11 @@ def run(b,name,vw):
     T('kommatal: plus uden en karakter starter på 3,0',v0[:2]==['3','3,0'],v0)
     pg.click(R+' [data-star="5"]'); pg.click(R+' [data-step="1"]'); hi=rd(); pg.click(R+' [data-star="1"]'); pg.click(R+' [data-step="-1"]'); lo=rd()
     T('kommatal: kan ikke komme over 5 eller under 1',hi[:2]==['5','5,0'] and lo[:2]==['1','1,0'],(hi,lo))
+    # stjernerne er en radiogruppe: én Tab-plads pr. kategori (den valgte stjerne), og pilene, Home og End vælger
+    pg.focus(R+' [data-star="1"]')
+    for k in ['ArrowRight','ArrowRight','ArrowRight','ArrowLeft','End','ArrowRight','Home','ArrowUp','ArrowUp']: pg.keyboard.press(k)
+    kb=rd(); foc=pg.evaluate("document.activeElement.dataset.star"); tabs=pg.evaluate("(q)=>[...document.querySelector(q).querySelectorAll('[data-star]')].map(b=>b.tabIndex).join(',')",R)
+    T('stjerner: pile, Home og End vælger, og kun den valgte stjerne kan nås med Tab',kb[:2]==['3','3,0'] and kb[4]==1 and foc=='3' and tabs=='-1,-1,0,-1,-1',(kb,foc,tabs))
     # --- second review
     for k in ['look','aroma','taste','feel','overall']: pg.click(f'#revForm .rate[data-k="{k}"] [data-star="2"]')
     pg.fill('#revForm #rWho','Magnus'); pg.click('#revForm button[type=submit]'); pg.wait_for_timeout(1500)
