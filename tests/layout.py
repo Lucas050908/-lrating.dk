@@ -1,4 +1,4 @@
-"""Tjekker layoutet på alle sider i fire bredder (320, 360, 390 og 1280 px):
+"""Tjekker layoutet på alle sider i fire bredder (320, 360, 390 og 1280 px) og på 320 px med større tekstafstand (WCAG 1.4.12):
   1. ingen vandret scroll,
   2. ingen knapper eller links, der ligger oven i hinanden,
   3. ingen knap eller link, der stikker ud over skærmens kant,
@@ -29,11 +29,12 @@ CHECK = r"""(mobile)=>{const out=[],W=document.documentElement.clientWidth;
    let x=0,y=0;for(const p of a.getClientRects())for(const q of b.getClientRects()){const X=Math.min(p.right,q.right)-Math.max(p.left,q.left),Y=Math.min(p.bottom,q.bottom)-Math.max(p.top,q.top);if(X>3&&Y>3&&X*Y>x*y){x=X;y=Y}}   /* hver linje for sig, så et link, der brydes over to linjer, ikke tæller som et stort felt */
    if(x>3&&y>3){if(a.control===b||b.control===a||(a.tagName==='LABEL'&&a.contains(b))||(a.type==='radio'&&b.type==='radio'))continue;out.push('overlapper: '+name(a)+' og '+name(b)+' ('+Math.round(x)+'×'+Math.round(y)+' px)')}}
  return out}"""
+SPACING = '*{letter-spacing:.12em!important;word-spacing:.16em!important;line-height:1.5!important}p{margin-bottom:2em!important}'
 
 bad = []
 with sync_playwright() as p:
     br = getattr(p, os.environ.get('BROWSER', 'chromium')).launch(); M = Mock()
-    for w, h in ((320, 640), (360, 740), (390, 844), (1280, 900)):
+    for w, h, sp in ((320, 640, 0), (360, 740, 0), (390, 844, 0), (1280, 900, 0), (320, 640, 1)):   # sp=1: større afstand mellem bogstaver, ord og linjer (WCAG 1.4.12)
         c = br.new_context(viewport={'width': w, 'height': h}, locale='da-DK', service_workers='block', reduced_motion='reduce'); c.route(f'https://{HOST}/**', M.handle); pg = c.new_page()
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto(URL); pg.wait_for_timeout(1000); pg.evaluate(SEED.replace('LOOK', json.dumps({}))); pg.reload(); pg.wait_for_timeout(900)
@@ -41,12 +42,13 @@ with sync_playwright() as p:
             if lang == 'en': pg.goto(URL + '#indstillinger'); pg.wait_for_timeout(300); pg.click('[data-setlang=en]'); pg.wait_for_timeout(900)
             for pgh in PAGES:
                 pg.goto(URL + pgh); pg.wait_for_timeout(300)
-                for f in pg.evaluate(CHECK, w < 600): bad.append(f'{w}px {lang} {pgh or "#"}: {f}')
+                if sp: pg.add_style_tag(content=SPACING); pg.wait_for_timeout(100)
+                for f in pg.evaluate(CHECK, w < 600): bad.append(f'{w}px{" med tekstafstand" if sp else ""} {lang} {pgh or "#"}: {f}')
         bad += [f'{w}px JS-fejl: {e}' for e in errs]
         c.close()
     br.close()
 seen = set()
 for b in bad:
     if b not in seen: seen.add(b); print('FEJL', b)
-print(f'{len(seen)} fejl' if seen else f'ALT OK ({len(PAGES)} sider, 4 bredder, dansk og engelsk)')
+print(f'{len(seen)} fejl' if seen else f'ALT OK ({len(PAGES)} sider, 4 bredder og tekstafstand, dansk og engelsk)')
 sys.exit(1 if seen else 0)

@@ -4,6 +4,10 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (21:11–21:31): større tekstafstand på en lille skærm
+- **Knappen "Mangler din øl? Tilføj den"** gik ud over kanten på en 320 px bred skærm, når teksten får større afstand mellem bogstaver og ord (det kan man slå til i nogle browsere og apps for at læse lettere, WCAG 1.4.12). Nu brydes teksten i stedet. På engelsk var den 28 px for bred.
+- **`tests/layout.py`** går nu alle 25 sider igennem en gang til i 320 px med den større tekstafstand, på dansk og engelsk. Fejlede på den gamle udgave.
+
 ### Aften (20:52–21:11): punktum på engelsk i felterne
 - **På engelsk stod der "4,6" i Genstande-feltet og "5,0" som eksempel i Alkohol %.** Nu bruger de samme tegn som resten af siden: 4.6 og 5.0 på engelsk, 4,6 og 5,0 på dansk. Begge dele kunne tastes før og kan stadig.
 - **Delebillederne på engelsk** er set igennem med lange navne. De er i orden.

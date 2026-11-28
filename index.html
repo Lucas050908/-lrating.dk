@@ -1069,7 +1069,7 @@ function home(){const L=enrich(),Rv=reviews().slice().sort((a,b)=>b.date.localeC
      <div style="grid-column:1/-1"><div style="font-weight:600;margin-bottom:8px">Smager af</div><div class="chips">${TAGS.map(t=>`<button type="button" class="chip" data-ftag="${t}" aria-pressed="${F.ftags.includes(t)}">${t}</button>`).join('')}</div></div>
      <div><button type="button" class="ghost" id="fReset">Nulstil filtre</button></div></div></details>
     <div class="grid" id="grid"></div>
-    <a class="btn ghost" href="#tilfoej" style="margin-top:24px">Mangler din øl? Tilføj den</a></div>
+    <a class="btn ghost" href="#tilfoej" style="margin-top:24px;white-space:normal;text-align:center;max-width:100%">Mangler din øl? Tilføj den</a></div>
    <aside class="side">
     <div class="box"><h3>Toplisten</h3><div style="font-size:13px;opacity:.7;margin-bottom:4px">Gennemsnit af alle bedømmelser</div>
      ${top.map((b,i)=>`<a class="rk" href="#beer-${esc(b.id)}"><span class="n" style="color:${['var(--gl)','var(--sun)','var(--pk)','var(--sky)','var(--sky)'][i]}">${i+1}</span><span><b style="font-size:15px">${esc(b.name)}</b><br><span class="meta" style="font-size:13px">${esc(b.brewery)}</span></span><b class="s">${fmt(b.avg)}</b></a>`).join('')||'<p class="meta">Ingen bedømte øl endnu.</p>'}
