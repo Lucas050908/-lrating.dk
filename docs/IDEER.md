@@ -34,4 +34,5 @@ En liste over det, der ikke er lavet endnu, og hvorfor. Flyt et punkt til `CHANG
 - **Besked på telefonen når en ven bedømmer en øl** (notifikationer i appen). I dag kan man få det som mail, når kontoen er slået til.
 - **Fælles ønskeliste til en smagning:** Lav en smagning ud fra de øl, gruppen har på ønskelisten.
 - **Moderator-side:** En skjult side, hvor ejerne kan se anmeldt indhold og slette det uden at åbne Supabase.
+- **Flyt fokus til overskriften ved sideskift:** Når man skifter side, bliver fokus på linket i menuen. En skærmlæser siger derfor ikke, at der er kommet en ny side. Mange sider af denne slags flytter fokus til den nye sides overskrift. Det ændrer, hvordan Tab opfører sig efter et sideskift, så det bør prøves med en rigtig skærmlæser (VoiceOver eller TalkBack) først.
 - **Flere byer på kortet,** eller et kort hvor man selv kan sætte prikken.

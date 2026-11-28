@@ -148,7 +148,9 @@ label{font-weight:600;display:grid;gap:6px}
 .search input{border:0;background:transparent;color:var(--ink);min-height:44px}
 .search input::placeholder{color:#6b7a93}
 .search input:focus-visible{outline:none}
-.search:focus-within{outline:3px solid var(--gl);outline-offset:2px}   /* feltet selv har ingen ring (den ville sidde inden i den hvide pille), så pillen får den */
+.search:focus-within{outline:3px solid var(--gl);outline-offset:2px}
+/* Gå til indhold: skjult, til man trykker Tab første gang. En knap og ikke et link, for #-adresser bruges til sider */
+.skip{position:fixed;left:12px;top:-80px;z-index:120;background:var(--gl);color:var(--ink);border:0;border-radius:99px;padding:10px 18px;font-weight:700;min-height:44px}.skip:focus{top:12px}   /* feltet selv har ingen ring (den ville sidde inden i den hvide pille), så pillen får den */
 .search button{background:var(--nv);color:#fff;padding:0 26px}
 .pop{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:14px;align-items:center}
 .pop button{min-height:34px;padding:4px 12px;font-weight:600;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3)}
@@ -492,6 +494,7 @@ var LS=(function(){try{var s=window.localStorage;s.getItem("olrating-v1");return
 try{const k=JSON.parse(LS.getItem("olrating-v1")||"{}").look||{},d=document.documentElement.dataset;for(const a of["bg","acc","pat"])if(/^[a-z]{2,12}$/.test(k[a]||"")&&!["nat","std","none"].includes(k[a]))d[a]=k[a]}catch(e){}</script>
 </head>
 <body>
+<button type="button" class="skip" id="skipBtn">Gå til indhold</button>
 <div id="load" aria-hidden="true" data-notr><div class="ldw"><span class="ldn">ølrating<b>.dk</b></span><div class="ldb"><i></i></div></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="banner" id="banner"></div>
@@ -1768,6 +1771,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t
   else if(t.id==='scanSearch'){scanSearch()}
   else if(t.id==='scanAdd'){scanCode().then(c=>{if(c){$('bCode').value=c;toast('Stregkode scannet');dupCheck();offLookup(c)}})}
   else if(t.id==='scanX'){stopScan()}
+  else if(t.id==='skipBtn'){const h=document.querySelector('#app h1')||$('app');if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus()}
   else if(t.dataset.edit){F.backTo='';editRev(t.dataset.edit)}
   else if(t.dataset.goedit){const r=S.reviews.find(x=>x.id===t.dataset.goedit);if(!r)return;F.goEdit=r.id;F.backTo='profil';if(location.hash==='#beer-'+r.beer)route();else location.hash='#beer-'+r.beer}
   else if(t.id==='rmRImg'){F.rmImg=true;delete pending.rImg;$('rImgPrev').innerHTML=CAM('var(--gl)');t.parentElement.remove();toast('Fotoet fjernes, når du gemmer')}

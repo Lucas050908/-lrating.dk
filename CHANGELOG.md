@@ -4,6 +4,11 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (18:18–18:41): "Gå til indhold" for tastaturet
+- **Nyt:** Første tryk på Tab viser knappen "Gå til indhold" (engelsk: "Skip to content"). Enter springer menuen over og sætter fokus på sidens overskrift. Før skulle man igennem hele menuen på hver side. Det er en knap og ikke et link, fordi adresser med # bruges til sidens egne sider.
+- **Test:** `test_site.py` trykker Tab og Enter og tjekker, at fokus lander på overskriften.
+- **Kørt igen:** tilgængelighed (axe) og layout i 4 bredder med den nye knap: ingen fejl. Idé i `IDEER.md`: flyt fokus til overskriften ved hvert sideskift, så en skærmlæser siger, at der er en ny side (bør prøves med VoiceOver eller TalkBack først).
+
 ### Aften (18:08–18:18): tastatur
 - **Tab gennem forsiden** på telefon og pc: alle elementer får en synlig fokusring undtagen søgefeltet. Ringen var fjernet på selve feltet (den ville sidde inden i den hvide pille), uden at pillen fik en i stedet. Nu får pillen ringen, når feltet har fokus. `test_site.py` tjekker det.
 - **Bryggeriet på øllens side** (knappen, der fører til bryggeriets side) havde heller ingen fokusring, fordi den var nulstillet med `all:unset`. Nu bruger den klassen `lnk` og ser ud som før.

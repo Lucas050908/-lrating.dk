@@ -401,6 +401,10 @@ with sync_playwright() as p:
     check('søgning: tal skal passe præcist (en stregkode med ét forkert ciffer eller et andet år findes ikke), stavefejl i ord tåles stadig',r=={'5740600001234':1,'5740600001235':0,'2025':1,'2026':0,'julebrg':1},r)
     pg.goto(URL); pg.wait_for_timeout(600); pg.focus('#q'); ring=pg.evaluate("(()=>{const cs=getComputedStyle(document.querySelector('.search'));return cs.outlineStyle+' '+cs.outlineWidth})()")
     check('fokus: søgefeltet på forsiden får en synlig ring, når det har fokus',ring.startswith('solid') and not ring.endswith(' 0px'),ring)
+    pg.goto(URL+'#toplisten'); pg.reload(); pg.wait_for_timeout(900)   # genindlæst, så Tab starter fra toppen af siden
+    pg.keyboard.press('Tab'); sk=pg.evaluate("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return [e.id,r.top>=0&&r.height>20]})()")
+    pg.keyboard.press('Enter'); pg.wait_for_timeout(200); hd=pg.evaluate("(()=>{const e=document.activeElement;return [e.tagName,!!e.closest('#app')]})()")
+    check('fokus: første Tab viser "Gå til indhold", og Enter springer menuen over til sidens overskrift',sk==['skipBtn',True] and hd==['H1',True],(sk,hd))
     c.close()
     # adresser, der er skrevet forkert eller er blevet ødelagt undervejs (fx et % der ikke er kodet), må ikke få siden til at gå ned
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.route(f'https://{HOST}/**',Mock().handle); pg=c.new_page(); perr=[]

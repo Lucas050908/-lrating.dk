@@ -44,6 +44,7 @@ Alt hvad ølrating.dk og apps kan. Holdes opdateret ved hver ændring.
 - Topmenuen viser Alle øl, Toplisten, Galleri, Sammenlign, Byttur, Mere, Min profil, Tilføj øl og sprogvælgeren.
 - Under **Mere** ligger Smagning med venner, Venner, Beer buddies, Lykkehjulet, Enig eller uenig?, Genstand-tæller, Årets øl, Stilguide og bryggerier, Ølkalender, Øl til maden, Min øl-dagbog og Indstillinger.
 - Under 1100 px bredde bliver menuen til en knap, der viser alle sider i én liste.
+- Med tastaturet viser første tryk på Tab knappen "Gå til indhold", som springer menuen over.
 
 ### Fælles database
 - Alle ser de samme øl, bedømmelser og billeder. Nyt hentes, når siden åbnes, og derefter hvert 30. sekund.
