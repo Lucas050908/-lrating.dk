@@ -401,6 +401,8 @@ with sync_playwright() as p:
     check('søgning: tal skal passe præcist (en stregkode med ét forkert ciffer eller et andet år findes ikke), stavefejl i ord tåles stadig',r=={'5740600001234':1,'5740600001235':0,'2025':1,'2026':0,'julebrg':1},r)
     pg.goto(URL); pg.wait_for_timeout(600); pg.focus('#q'); ring=pg.evaluate("(()=>{const cs=getComputedStyle(document.querySelector('.search'));return cs.outlineStyle+' '+cs.outlineWidth})()")
     check('fokus: søgefeltet på forsiden får en synlig ring, når det har fokus',ring.startswith('solid') and not ring.endswith(' 0px'),ring)
+    sc=pg.evaluate("(()=>{const b=document.getElementById('scanSearch');if(!b)return 'ingen knap';const s=b.querySelector('svg');return [getComputedStyle(b).backgroundColor,s.getAttribute('stroke'),getComputedStyle(b.closest('.search')).backgroundColor]})()")
+    check('scan-knappen i søgefeltet: ikonet kan ses (gennemsigtig knap på den lyse pille, ikke mørkt på mørkt)',sc!='ingen knap' and sc[0] in ('rgba(0, 0, 0, 0)','transparent') and sc[2].startswith('rgba(255, 255, 255'),sc)
     pg.goto(URL+'#toplisten'); pg.reload(); pg.wait_for_timeout(900)   # genindlæst, så Tab starter fra toppen af siden
     pg.keyboard.press('Tab'); sk=pg.evaluate("(()=>{const e=document.activeElement,r=e.getBoundingClientRect();return [e.id,r.top>=0&&r.height>20]})()")
     pg.keyboard.press('Enter'); pg.wait_for_timeout(200); hd=pg.evaluate("(()=>{const e=document.activeElement;return [e.tagName,!!e.closest('#app')]})()")

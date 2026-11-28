@@ -134,7 +134,7 @@ const X={
 "kl. 20.59 kommer årets første juleøl":"at 20:59 the first Christmas beer of the year arrives","påskebryggen er på sit højeste":"Easter brew is at its peak","skål for et nyt ølår":"cheers to a new year of beer",
 "jan":"Jan.","feb":"Feb.","mar":"Mar.","apr":"Apr.","maj":"May","jun":"June","jul":"July","aug":"Aug.","sep":"Sept.","okt":"Oct.","nov":"Nov.","dec":"Dec.",
 // --- dagbog
-"Hvem er du?":"Who are you?","Skriv dit navn på din profil, så samler vi alt det, du har smagt.":"Write your name on your profile and we'll gather everything you have tasted.","Gå til min profil":"Go to my profile","øl smagt":"beers tasted","gennemsnit":"average","mest drukne stil":"most tasted style","travleste måned":"busiest month","Årets bedste:":"Best of the year:",
+"Hvem er du?":"Who are you?","Skriv dit navn på din profil, så samler vi alt det, du har smagt.":"Write your name on your profile and we'll gather everything you have tasted.","Gå til min profil":"Go to my profile","øl smagt":"beers tasted","gennemsnit":"average","oftest smagte stil":"most tasted style","travleste måned":"busiest month","Årets bedste:":"Best of the year:",
 // --- mad
 "Hvilken øl til maden?":"Which beer with the food?","Vælg hvad du skal spise. Forslagene er klassiske kombinationer, ikke regler.":"Choose what you're eating. The suggestions are classic pairings, not rules.",
 "Pizza":"Pizza","Burger":"Burger","Flæskesteg":"Roast pork","Fisk og skaldyr":"Fish and shellfish","Smørrebrød":"Open sandwiches","Julefrokost":"Christmas lunch","Karry og krydret":"Curry and spicy food","Grill":"Barbecue","Ost":"Cheese","Chokoladekage":"Chocolate cake","Salat":"Salad","Østers":"Oysters","Vildt":"Game","Lam":"Lamb",

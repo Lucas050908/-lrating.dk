@@ -39,6 +39,15 @@ MEASURE = r"""(()=>{
      const key=k+'|'+cs.color+'|'+Math.round(worst*10);if(seen.has(key))continue;seen.add(key);out.push({k,t:t.slice(0,30),r:Math.round(worst*100)/100,need,fg:cs.color,op:Math.round(op*100)/100,bg:bgs.map(B=>B.slice(0,3).map(Math.round).join(',')).slice(0,2).join(' / '),px:size})}}
  return out})()"""
 
+# Ikoner (SVG) skal have mindst 3:1 mod baggrunden (WCAG 1.4.11). Fandt 28-11 scan-knappen, der var mørk på mørk
+ICONS = r"""(()=>{const P=s=>{const m=(s||'').match(/rgba?\(([^)]+)\)/);if(!m)return null;const a=m[1].split(/[,\/ ]+/).filter(Boolean).map(Number);return [a[0],a[1],a[2],a.length>3?a[3]:1]};
+ const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+ const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+ const bg=el=>{for(let e=el;e;e=e.parentElement){const cs=getComputedStyle(e);if(cs.backgroundImage!=='none')return null;const c=P(cs.backgroundColor);if(c&&c[3]>0.9)return c}return [15,29,54,1]};
+ const out=[];document.querySelectorAll('svg').forEach(s=>{const r=s.getBoundingClientRect();if(r.width<8||r.height<8||s.closest('[aria-hidden=true]:not(svg),#tourQR,.qr,#load'))return;
+   const cs=getComputedStyle(s),st=cs.stroke,fi=cs.fill;const col=P(st&&st!=='none'?st:(fi&&fi!=='none'&&fi!=='rgb(0, 0, 0)'?fi:cs.color));const b=bg(s.parentElement);if(!col||!b||col[3]<0.5)return;
+   const q=ratio(col,b);if(q<3)out.push({k:'ikon',t:(s.parentElement.id||s.parentElement.getAttribute('aria-label')||s.parentElement.className||'').toString().slice(0,40),r:+q.toFixed(2),need:3,px:Math.round(r.width),fg:st!=='none'?st:fi,bg:'rgb('+b.slice(0,3).join(', ')+')',op:1})});return out})()"""
+
 def main():
     global bad
     only = sys.argv[1:3]
@@ -53,7 +62,7 @@ def main():
                 pg.evaluate(SEED.replace('LOOK', json.dumps({'bg': b, 'acc': a}))); pg.reload(); pg.wait_for_timeout(900)
                 for h in PAGES:
                     pg.goto(URL + h); pg.wait_for_timeout(250)
-                    for f in pg.evaluate(MEASURE):
+                    for f in pg.evaluate(MEASURE)+pg.evaluate(ICONS):
                         key = (f['k'], f['fg'], f['bg']); e = bad.setdefault(key, {**f, 'hvor': set(), 'komb': set()}); e['r'] = min(e['r'], f['r']); e['hvor'].add(h or '#'); e['komb'].add(b + '+' + a)
             c.close()
         br.close()

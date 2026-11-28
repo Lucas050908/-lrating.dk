@@ -4,6 +4,11 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (18:41–18:54): skærmbilleder gennemgået
+- **Dagbogen** skrev "mest drukne stil". Det handler om at drikke og ikke om at smage, og den engelske tekst sagde allerede "most tasted style". Nu står der "oftest smagte stil" (tallet er, hvor mange øl af stilen man har bedømt).
+- **Scan-knappen i søgefeltet på forsiden var usynlig:** Knappen fik den mørke baggrund fra søgeknappen ved siden af, og ikonet er tegnet i samme mørke farve. Man så kun en tom mørk cirkel. Sådan har det været fra starten. Nu er knappen gennemsigtig på den hvide pille, ikonet kan ses, og der er luft til "Søg". Kontrasttesten målte kun tekst, så den fangede det ikke. Nu måler `kontrast.py` også ikoner (mindst 3:1 mod baggrunden) i alle 30 farvekombinationer, og `test_site.py` tjekker knappen. Alt består.
+- Dagbog, Min profil, Genstande, forsiden, Ølkalender, swipe, en smagning, en byttur og en øl er set igennem på telefon på dansk og engelsk. Intet andet at rette.
+
 ### Aften (18:18–18:41): "Gå til indhold" for tastaturet
 - **Nyt:** Første tryk på Tab viser knappen "Gå til indhold" (engelsk: "Skip to content"). Enter springer menuen over og sætter fokus på sidens overskrift. Før skulle man igennem hele menuen på hver side. Det er en knap og ikke et link, fordi adresser med # bruges til sidens egne sider.
 - **Test:** `test_site.py` trykker Tab og Enter og tjekker, at fokus lander på overskriften.
