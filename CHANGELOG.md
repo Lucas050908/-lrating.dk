@@ -4,6 +4,11 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (20:22–20:52): delebilleder med lange navne
+- **Lange navne gik ud over kanten på delebillederne.** På øllens delekort blev en lang bryggeri-linje skåret af i begge sider (stil og alkohol forsvandt), og et langt ord uden mellemrum i øllens, turens eller smagningens navn løb ud af billedet. Nu afkortes de med "…", og stil og alkohol kan altid ses. Fundet ved at lave alle fem slags delebilleder med navne på 60 og 80 tegn og se på dem.
+- **`test_site.py`:** Måler hver tekst, der tegnes på delebillederne (smagning, øl, byttur, topliste), og fejler, hvis noget går ud over kanten. Fejlede på den gamle udgave.
+- **`test_site.py`:** Tjekkene af Esc i menuerne flytter fokus med `focus()` i stedet for Tab, fordi Safari springer links over med Tab.
+
 ### Aften (19:48–20:22): tilbage-knap, Tab og Esc i vinduer og menuer
 - **Telefonens tilbage-knap lukker billedvisningen og scanneren.** Før skiftede den side: i galleriet blev billedet hængende oven på den forrige side, og på Tilføj øl forsvandt det, man havde skrevet, hvis man trykkede tilbage for at lukke kameraet. Nu har de to vinduer deres eget trin i historikken. Det gælder også Android-appen.
 - **Tab bliver i vinduet.** Med Tab kunne man komme ud på siden bag billedvisningen. Nu er resten af siden låst (`inert`), mens vinduet er åbent, og fokus kommer tilbage til billedet, man åbnede. Scanneren er nu også markeret som et vindue (`aria-modal`).

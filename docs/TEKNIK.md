@@ -67,7 +67,7 @@
   - `trSkel(el)`: en sætning med fed skrift eller links i oversættes samlet. De små elementer skrives som `<1>…</1>`, `<2>…</2>` i nøglen og i oversættelsen, og `trFill()` lægger teksten tilbage i de samme elementer.
   - Elementer med `data-notr` bliver ikke oversat. Indhold, brugerne selv har skrevet, står ikke i ordbogen og bliver derfor ikke ændret.
 - `fmt()` og `gFmt()` skriver decimalpunktum på engelsk og komma på dansk. `LOC()` giver `en-GB` eller `da-DK` til datoer.
-- `confirm()` og `prompt()` er pakket ind, så teksten bliver oversat. Tekst på delebilleder oversættes i `trCtx()`.
+- `confirm()` og `prompt()` er pakket ind, så teksten bliver oversat. Tekst på delebilleder oversættes i `trCtx()`. Al tekst med navne på delebillederne går gennem `fitTxt()` (én linje, afkortes med "…") eller `wrapTxt()` (flere linjer; hver linje går også gennem `fitTxt()`, så et ord uden mellemrum, der er bredere end linjen, afkortes). `test_site.py` måler hver tekst, der tegnes på et 1080 px bredt lærred, og fejler, hvis den går ud over kanten.
 - Valgmulighederne i formularer har faste danske værdier (`value`), så data gemmes ens på begge sprog. Stilarter, smagsord, lande og størrelser gemmes altid på dansk og oversættes kun, når de vises.
 - **Ikke oversat:** adresserne (`#toplisten` osv.), widgets i Android-appen og i programmet til Windows og Linux, og beskrivelsen i søgemaskiner.
 

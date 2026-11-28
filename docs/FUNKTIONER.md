@@ -136,6 +136,7 @@ Alt hvad ølrating.dk og apps kan. Holdes opdateret ved hver ændring.
 - Toplisten og Årets øl kan deles som et billede på 1080×1350 med de 5 bedste øl, deres billeder og karakterer.
 - Laver et delekort på 1080×1350 med fjordfoto, øllens billede, navn, bryggeri, stil, alkohol og karakter.
 - Delekortet deles direkte på telefoner, der kan det. Ellers bliver det hentet som fil, og i Android-appen bliver det gemt i Billeder/ølrating.
+- Lange navne bliver afkortet med "…", så ingen tekst går ud over kanten. Er bryggeriets navn langt, afkortes det, så stil og alkohol stadig kan ses.
 
 ### Genstand-tæller
 - Regner genstande ud: cl × alkohol% × 0,789 ÷ 12 g.

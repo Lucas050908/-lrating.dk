@@ -255,14 +255,14 @@ def run(b,name,vw):
     if vw[0]>1100:
         pg.click('#navMore'); pg.wait_for_timeout(200); vis=pg.is_visible('#navdd a[data-nav="smagning"]'); pg.click('#navdd a[data-nav="venner"]'); pg.wait_for_timeout(400)
         T('menu: Mere åbner og fører til Venner',vis and pg.evaluate('location.hash')=='#venner' and not pg.is_visible('#navdd') and pg.evaluate("document.querySelector('.navmore').classList.contains('cur')"))
-        pg.click('#navMore'); pg.wait_for_timeout(200); pg.keyboard.press('Tab'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        pg.focus('#navMore'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200); pg.focus('#navdd a >> nth=0'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)   # focus() i stedet for Tab: Safari springer links over med Tab
         T('menu: Esc lukker Mere og giver fokus tilbage til knappen',not pg.is_visible('#navdd') and pg.evaluate('document.activeElement.id')=='navMore' and pg.get_attribute('#navMore','aria-expanded')=='false',(pg.evaluate('document.activeElement.id'),pg.get_attribute('#navMore','aria-expanded')))
     else:
         pg.click('#menuBtn'); pg.wait_for_timeout(250); vis=pg.is_visible('#navdd a[data-nav="smagning"]') and pg.is_visible('#nav a[data-nav="profil"]'); pg.click('#navdd a[data-nav="genstande"]'); pg.wait_for_timeout(400)
         T('menu: mobilmenuen viser alle sider og lukker efter valg',vis and pg.evaluate('location.hash')=='#genstande' and not pg.is_visible('#nav') and not over())
-        pg.click('#menuBtn'); pg.wait_for_timeout(250); pg.keyboard.press('Tab'); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
+        pg.focus('#menuBtn'); pg.keyboard.press('Enter'); pg.wait_for_timeout(250); pg.focus('#nav a >> nth=0'); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
         T('menu: Esc lukker mobilmenuen og giver fokus tilbage til menuknappen',not pg.is_visible('#nav') and pg.evaluate('document.activeElement.id')=='menuBtn' and pg.get_attribute('#menuBtn','aria-expanded')=='false',(pg.evaluate('document.activeElement.id'),pg.get_attribute('#menuBtn','aria-expanded')))
-    pg.focus('#langBtn'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200); pg.keyboard.press('Tab'); inside=pg.evaluate("!!document.activeElement.closest('.langw')"); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    pg.focus('#langBtn'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200); pg.focus('.langw [data-lang] >> nth=0'); inside=pg.evaluate("!!document.activeElement.closest('.langw')"); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     T('menu: Esc lukker sprogvalget og giver fokus tilbage til knappen',inside and pg.evaluate('document.activeElement.id')=='langBtn' and pg.get_attribute('#langBtn','aria-expanded')=='false',(inside,pg.evaluate('document.activeElement.id')))
     # --- venner: smagerside, følg, feed
     pg.goto(URL+'#smager-Magnus'); pg.wait_for_timeout(500)
@@ -336,8 +336,14 @@ def run(b,name,vw):
     T('lange ord uden mellemrum giver ikke vandret scroll',not bad,bad)
     # --- smagning som billede, smagning ud fra ønskelisten og "Vis flere" på profilen
     pg.goto(URL+'#smagning-langsmag1'); pg.wait_for_timeout(400); pg.evaluate("navigator.canShare=undefined")
+    # delebillederne (1080 px brede): måler hver tekst, der tegnes, og melder, hvis den går ud over kanten
+    pg.evaluate("()=>{window.__ov=[];window.__n=0;const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,x,y,m){if(this.canvas.width>=1000){window.__n++;const w=this.measureText(t).width,a=this.textAlign,l=a==='center'?x-w/2:(a==='right'||a==='end')?x-w:x;if(l<-1||l+w>this.canvas.width+1)window.__ov.push(String(t).slice(0,50))}return f.call(this,t,x,y,m)}}")
     with pg.expect_download(timeout=10000) as dl: pg.click('#tastCard')
     T('smagning: del resultatet som billede (jpg > 40 kB)',dl.value.suggested_filename.endswith('-smagning-olrating.jpg') and os.path.getsize(dl.value.path())>40000,dl.value.suggested_filename)
+    for h,bt in (('beer-ux1','#cardBtn'),('byttur-langtur01','#tourCard'),('toplisten','#topCard')):
+        pg.evaluate(f"location.hash='{h}'"); pg.wait_for_timeout(600); pg.evaluate("navigator.canShare=undefined")
+        with pg.expect_download(timeout=10000) as dl: pg.click(bt)
+    T('delebilleder: lange navne afkortes, så ingen tekst går ud over kanten',pg.evaluate('window.__n')>30 and not pg.evaluate('window.__ov'),(pg.evaluate('window.__n'),pg.evaluate('window.__ov')))
     # En synkronisering, der er i gang, kan nå at gemme hen over det, testen skriver i lageret. Derfor prøves der igen.
     for _ in range(5):
         pg.evaluate("""(()=>{const S=JSON.parse(localStorage.getItem('olrating-v1'));S.wish=['ux2','ux4','findesikke'];S.reviews=S.reviews.filter(r=>!String(r.id).startsWith('many'));for(let i=0;i<20;i++)S.reviews.push({id:'many'+i,beer:'ux2',who:'Lucas',date:'2026-11-2'+(i%5),s:{look:3,aroma:3,taste:3,feel:3,overall:3},tags:[],again:1,text:''});localStorage.setItem('olrating-v1',JSON.stringify(S))})()""")
