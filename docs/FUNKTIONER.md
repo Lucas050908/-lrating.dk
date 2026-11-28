@@ -11,7 +11,7 @@ Alt hvad ølrating.dk og apps kan. Holdes opdateret ved hver ændring.
 | Tilføj øl | `#tilfoej` | Navn, bryggeri, stil, land/by, alkohol, IBU, farve, størrelse, pris, købested, servering, stregkode, billede og bedømmelse. Siden foreslår øl, der allerede findes, mens du skriver, så der ikke kommer dubletter. En stregkode udfylder selv felterne fra Open Food Facts |
 | Toplisten | `#toplisten` | Samlet, lyse, mørke og alkoholfri øl. Knappen "Del toplisten som billede" laver et billede af de 5 bedste |
 | Årets øl | `#aarets` | Årets vinder, de næste på listen, årets bryggeri, stil, alkoholfri og nykommer. Se [Årets øl](#årets-øl) |
-| Galleri | `#galleri` | Alle billeder med lysboks |
+| Galleri | `#galleri` | Alle billeder med lysboks (pile, Esc og telefonens tilbage-knap lukker den) |
 | Sammenlign | `#sammenlign` | To øl side om side |
 | Byttur | `#byttur` | Se [Byttur](#byttur) |
 | Smagning | `#smagning` | Se [Smagning med venner](#smagning-med-venner) |
@@ -234,6 +234,6 @@ Billederne i widgets er små kopier af øllenes egne billeder. En øl uden bille
 Under **Min profil → Mine bedømmelser** har hver af dine bedømmelser knapperne **Ret** og **Slet**. Listen viser også de bedømmelser, du har lavet på enheden under et andet navn, fx hvis du har skiftet navn. At rette en bedømmelse ændrer ikke dit navn. Ret åbner øllens side med bedømmelsen udfyldt. Ret det, du vil, og tryk **Gem ændringer**, eller tryk **Fortryd ændringer**. En rettet bedømmelse beholder sin dato og viser "rettet". På øllens egen side kan du også trykke Ret ved din bedømmelse. Har du bedømt øllen før, står der over formularen, hvilken karakter du gav, med et link til at rette den. Har bedømmelsen et foto, vises det, når du retter, og du kan fjerne det eller vælge et nyt.
 
 ## Stregkoden udfylder selv
-Scanneren virker på Android, iPhone og i de fleste browsere med kamera. Hvor browseren ikke selv kan læse stregkoder (fx iPhone), hentes en lille læser, første gang man trykker Scan.
+Scanneren virker på Android, iPhone og i de fleste browsere med kamera. Hvor browseren ikke selv kan læse stregkoder (fx iPhone), hentes en lille læser, første gang man trykker Scan. Telefonens tilbage-knap lukker kameraet, og man bliver på siden med det, man har skrevet.
 
 Under **Tilføj øl** kan du scanne eller skrive stregkoden. Siden slår nummeret op i Open Food Facts (en åben, gratis database over varer) og udfylder navn, bryggeri, alkohol %, stil, størrelse og billede, hvis øllen findes der. Kun tomme felter udfyldes. Tjek altid, at det passer. Kommer billedet fra Open Food Facts, står det under øllens navn med et link (licensen kræver det). Findes øllen allerede på ølrating.dk, viser siden den i stedet. Scanner du fra forsiden, åbner øllens side direkte ved Bedøm.

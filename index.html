@@ -521,7 +521,7 @@ try{const k=JSON.parse(LS.getItem("olrating-v1")||"{}").look||{},d=document.docu
       <span style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label for="seasonSel" style="display:flex;align-items:center;gap:8px;font-weight:400">Tema<select id="seasonSel"><option value="auto">Efter dato</option><option value="none">Normal</option><option value="nytaar">Nytår</option><option value="fastelavn">Fastelavn</option><option value="paaske">Påske</option><option value="sankthans">Sankthans</option><option value="halloween">Halloween</option><option value="jdag">J-dag</option><option value="jul">Jul</option></select></label><label for="langSel" data-notr style="display:flex;align-items:center;gap:8px;font-weight:400">Sprog · Language<select id="langSel"><option value="da">Dansk</option><option value="en">English</option></select></label></span></div>
   </div>
 </footer>
-<div class="scan" id="scan" hidden role="dialog" aria-label="Scan stregkode"><div style="position:relative;overflow:hidden"><video id="scanV" playsinline muted></video><div class="frame"></div></div><div class="bot"><b id="scanTip">Hold stregkoden inden for rammen</b><button type="button" id="scanX" class="ghost">Luk</button></div></div>
+<div class="scan" id="scan" hidden role="dialog" aria-modal="true" aria-label="Scan stregkode"><div style="position:relative;overflow:hidden"><video id="scanV" playsinline muted></video><div class="frame"></div></div><div class="bot"><b id="scanTip">Hold stregkoden inden for rammen</b><button type="button" id="scanX" class="ghost">Luk</button></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="lbox" id="lb" hidden role="dialog" aria-modal="true" aria-label="Billedvisning"><div class="lbtop"><span id="lbN" style="font-weight:700"></span><button type="button" id="lbX" class="ghost">Luk</button></div><div class="lbs" id="lbs"></div><div class="lbnav"><button type="button" id="lbP" class="ghost" aria-label="Forrige billede">← Forrige</button><button type="button" id="lbNx" class="ghost" aria-label="Næste billede">Næste →</button></div></div>
 
@@ -1196,8 +1196,17 @@ const galBtn=(x,i)=>`<button type="button" class="gi" data-gi="${i}" style="--i:
 function galleryView(){GI=galItems();return `<section class="band" style="padding-top:120px"><div class="wrap"><h1 style="font-size:clamp(34px,5vw,60px)">Galleri</h1><p class="meta" style="margin:10px 0 24px">Alle brugernes billeder af øl. Klik for at se dem i fuld størrelse.</p>
   ${GI.length?`<div class="gal">${GI.map(galBtn).join('')}</div>`:galEmpty()}</div></section>`}
 function openLb(i){$('lbs').innerHTML=GI.map(x=>`<figure><img src="${esc(src(x.img))}" alt="${esc(x.b.name)}"><figcaption><b>${esc(x.b.name)}</b> · ${esc(x.b.brewery)}<br>${x.kind==='rev'?'Foto':'Tilføjet'} af ${esc(x.who)} · ${dk(x.date)} · <a href="#beer-${esc(x.b.id)}" data-lbclose>Se øllen</a></figcaption></figure>`).join('');
+  if($('lb').hidden){openLb.prev=document.activeElement;modalOn($('lb'),()=>closeLb(1))}
   $('lb').hidden=false;document.body.style.overflow='hidden';requestAnimationFrame(()=>{$('lbs').children[i]?.scrollIntoView({behavior:'instant',inline:'center',block:'nearest'});lbCount()});$('lbX').focus()}
-function closeLb(){$('lb').hidden=true;document.body.style.overflow=''}
+/* back=1: lukket med tilbage-knappen, så historikken er allerede gået et trin tilbage. Svaret er et løfte, der er opfyldt, når historikken er på plads. */
+function closeLb(back){if($('lb').hidden)return Promise.resolve();$('lb').hidden=true;document.body.style.overflow='';modalOff();const p=openLb.prev;openLb.prev=null;if(p?.isConnected)p.focus({preventScroll:true});return back?Promise.resolve():modalBack()}
+/* Billedvisningen og scanneren dækker hele skærmen. Mens de er åbne, kan man ikke nå resten af siden med Tab eller skærmlæser (inert),
+   og de har deres eget trin i historikken, så telefonens tilbage-knap lukker dem i stedet for at forlade siden (og fx en halvt udfyldt formular). */
+let mClose=null,mRes=null;
+function modalOn(el,close){for(const c of document.body.children)if(c!==el&&c.id!=='toast'&&c.tagName!=='SCRIPT'&&!c.inert){c.inert=true;c.dataset.minert=''}mClose=close;try{history.pushState({olm:1},'')}catch(e){}}
+function modalOff(){mClose=null;document.querySelectorAll('[data-minert]').forEach(c=>{c.inert=false;delete c.dataset.minert})}
+function modalBack(){if(!(history.state&&history.state.olm))return Promise.resolve();return new Promise(ok=>{mRes=ok;history.back();setTimeout(()=>{if(mRes===ok){mRes=null;ok()}},800)})}
+addEventListener('popstate',()=>{if(mRes){const f=mRes;mRes=null;f();return}if(mClose){const f=mClose;mClose=null;f()}});
 const lbIdx=()=>{const s=$('lbs');return Math.round(s.scrollLeft/Math.max(1,s.clientWidth))};
 function lbGo(n){const i=Math.max(0,Math.min(GI.length-1,lbIdx()+n));$('lbs').children[i]?.scrollIntoView({behavior:RM?'auto':'smooth',inline:'center',block:'nearest'})}
 function lbCount(){$('lbN').textContent=`${lbIdx()+1} / ${GI.length}`}
@@ -1280,13 +1289,14 @@ let scanStream=null,scanDone=null;
 async function scanCode(){if(!HAS_BD)return null;const box=$('scan'),v=$('scanV');
   try{let det=null;if('BarcodeDetector' in window){try{const fm=await BarcodeDetector.getSupportedFormats();if(fm.includes('ean_13'))det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128'].filter(x=>fm.includes(x))})}catch(e){}}
     if(!det)await loadScanLib();
-    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=scanStream;scanCode.prev=document.activeElement;box.hidden=false;$('scanX').focus();await v.play();
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});v.srcObject=scanStream;scanCode.prev=document.activeElement;modalOn(box,()=>stopScan(1));box.hidden=false;$('scanX').focus();await v.play();
     const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let last=0;$('scanTip').textContent='Hold stregkoden inden for rammen';clearTimeout(scanCode.tip);scanCode.tip=setTimeout(()=>{if(!box.hidden)$('scanTip').textContent='Kan den ikke læses? Hold telefonen lidt længere væk, eller luk og skriv tallene under stregkoden.'},12000);
     return await new Promise(res=>{scanDone=res;const loop=async t=>{if(box.hidden)return;let code=null;
       try{if(det){const c=await det.detect(v);if(c.length)code=c[0].rawValue}else if(v.videoWidth&&t-last>150){last=t;const k=Math.min(1,800/v.videoWidth);cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);cx.drawImage(v,0,0,cv.width,cv.height);code=window.olScan(cx.getImageData(0,0,cv.width,cv.height))}}catch(e){}
-      if(code){scanDone=null;stopScan();try{navigator.vibrate?.(60)}catch(e){}res(String(code).replace(/\D/g,'').slice(0,20));return}requestAnimationFrame(loop)};requestAnimationFrame(loop)})}   /* scanDone nulstilles først, ellers svarer stopScan() "ingenting" før koden */
+      if(code){scanDone=null;try{navigator.vibrate?.(60)}catch(e){}stopScan().then(()=>res(String(code).replace(/\D/g,'').slice(0,20)));return}requestAnimationFrame(loop)};requestAnimationFrame(loop)})}   /* scanDone nulstilles først, ellers svarer stopScan() "ingenting" før koden */
   catch(e){stopScan();toast('Kameraet kunne ikke åbnes');return null}}
-function stopScan(){const was=!$('scan').hidden;$('scan').hidden=true;if(was&&scanCode.prev?.isConnected)scanCode.prev.focus({preventScroll:true});scanCode.prev=null;scanStream?.getTracks().forEach(t=>t.stop());scanStream=null;if(scanDone){const d=scanDone;scanDone=null;d(null)}}
+function stopScan(back){const was=!$('scan').hidden;$('scan').hidden=true;if(was){modalOff();if(scanCode.prev?.isConnected)scanCode.prev.focus({preventScroll:true})}scanCode.prev=null;scanStream?.getTracks().forEach(t=>t.stop());scanStream=null;
+  const w=was&&!back?modalBack():Promise.resolve();if(scanDone){const d=scanDone;scanDone=null;w.then(()=>d(null))}return w}
 async function scanSearch(){const code=await scanCode();if(!code)return;const b=beers().find(x=>x.code===code);
   if(b){toast(`Fundet: ${b.name}`);F.goRate=1;if(location.hash==='#beer-'+b.id)route();else location.hash='beer-'+b.id}else{F.code=code;toast('Ukendt øl. Tilføj den!');location.hash='tilfoej'}}
 /* Stregkode → Open Food Facts (åben, gratis database over varer). Kun selve nummeret sendes. Udfylder kun tomme felter. */
@@ -1700,8 +1710,9 @@ function route(){EC=null;dirty=false;const h=location.hash.slice(1);let v;
   if(F.goRate){F.goRate=0;if($('rate'))requestAnimationFrame(()=>requestAnimationFrame(()=>{$('rate').scrollIntoView({behavior:RM?'auto':'smooth'});$('rate').querySelector('[data-star]')?.focus({preventScroll:true})}))}   /* scannet en kendt øl: gå direkte til Bedøm */
   if(F.goEdit){const id=F.goEdit;F.goEdit=null;if($('revForm'))requestAnimationFrame(()=>requestAnimationFrame(()=>editRev(id)))}   /* "Ret" på profilen åbner øllens side med bedømmelsen klar til at rette */   /* scrollet venter, til indholdet er tegnet én gang (to billeder), ellers tæller browseren det som et hop */
   document.title=trS(h.startsWith('bryggeri-')?`${decURI(h.slice(9))} – ølrating.dk`:h.startsWith('beer-')?`${enrich().find(x=>x.id===h.slice(5))?.name||'Øl'} – ølrating.dk`:'ølrating.dk – danske øl, bedømt af dig')}
-document.addEventListener('click',e=>{if(!e.target.closest('.langw'))langClose();if(!e.target.closest('.navmore')){document.querySelector('.navmore')?.classList.remove('open');$('navMore')?.setAttribute('aria-expanded','false')}});document.addEventListener('keydown',e=>{if(location.hash==='#swipe'&&!e.target.closest('input,textarea,select')&&(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='ArrowDown')){e.preventDefault();swAct($('swc')?.dataset.id,e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0);return}if(e.key==='Escape'){document.querySelector('.navmore')?.classList.remove('open');langClose()}});
-addEventListener('hashchange',()=>{if(location.hash!=='#tilfoej'){F.editBeer='';F.newName=''}if(!$('scan').hidden)stopScan();route()});
+document.addEventListener('click',e=>{if(!e.target.closest('.langw'))langClose();if(!e.target.closest('.navmore')){document.querySelector('.navmore')?.classList.remove('open');$('navMore')?.setAttribute('aria-expanded','false')}});document.addEventListener('keydown',e=>{if(location.hash==='#swipe'&&!e.target.closest('input,textarea,select')&&(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='ArrowDown')){e.preventDefault();swAct($('swc')?.dataset.id,e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0);return}if(e.key==='Escape'){const nm=document.querySelector('.navmore'),a=document.activeElement,mo=!!nm?.classList.contains('open');if(mo){nm.classList.remove('open');$('navMore')?.setAttribute('aria-expanded','false');if(nm.contains(a))$('navMore')?.focus()}{const lw=document.querySelector('.langw'),lo=lw?.classList.contains('open');langClose();if(lo&&lw.contains(a))$('langBtn').focus()}
+  if($('nav').classList.contains('open')&&!(mo&&nm.contains(a))){$('nav').classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false');if($('nav').contains(a)||a===document.body)$('menuBtn').focus()}}});   /* Esc lukker først den inderste menu */
+addEventListener('hashchange',()=>{if(location.hash!=='#tilfoej'){F.editBeer='';F.newName=''}if(!$('scan').hidden)stopScan(1);if(!$('lb').hidden)closeLb(1);route()});
 addEventListener('scroll',()=>$('top').classList.toggle('scrolled',scrollY>40),{passive:true});
 
 /* ---------- images ---------- */
@@ -1752,7 +1763,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t
   else if(t.id==='moreRev'){profileView.lim=(profileView.lim||15)+30;softRoute()}
   else if(t.id==='topCard')shareTop(topView.t||0);else if(t.id==='yearCard')shareYear(t.dataset.y)
   else if('gi' in t.dataset){openLb(+t.dataset.gi)}
-  else if('lbclose' in t.dataset||t.id==='lbX'){closeLb()}
+  else if('lbclose' in t.dataset){e.preventDefault();const h=t.getAttribute('href');closeLb().then(()=>{location.hash=h})}   /* først et trin tilbage i historikken, så skift side */
+  else if(t.id==='lbX'){closeLb()}
   else if(t.id==='lbP'){lbGo(-1)}else if(t.id==='lbNx'){lbGo(1)}
   else if(t.dataset.go==='reviews'){e.preventDefault();if(location.hash){location.hash='';setTimeout(()=>$('reviews')?.scrollIntoView(),50)}else $('reviews')?.scrollIntoView({behavior:'smooth'})}
   else if(t.id==='delBeer'){const id=t.dataset.id,ob=S.beers.find(b=>b.id===id),ors=S.reviews.filter(r=>r.beer===id);S.beers=S.beers.filter(b=>b.id!==id);S.reviews=S.reviews.filter(r=>r.beer!==id);save();location.hash='';

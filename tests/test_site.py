@@ -113,6 +113,14 @@ def run(b,name,vw):
     T('all views render, no sideways scroll',not bad,bad)
     pg.goto(URL+'#toplisten'); pg.wait_for_timeout(300); T('toplist shows beer','Skærgaard Pilsner' in pg.inner_text('#app'))
     pg.goto(URL+'#galleri'); pg.wait_for_timeout(500); T('gallery shows photo',pg.evaluate("[...document.querySelectorAll('#app img')].some(i=>i.naturalWidth>0)"))
+    # billedvisningen dækker hele skærmen: Tab bliver i vinduet (resten er inert), Esc giver fokus tilbage, og telefonens tilbage-knap lukker den uden at forlade galleriet
+    pg.focus('.gi >> nth=0'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300); tabs=[]
+    for _ in range(8): pg.keyboard.press('Tab'); tabs.append(pg.evaluate("(e=>e===document.body||!!e.closest('#lb'))(document.activeElement)"))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(400); f1=pg.evaluate("document.activeElement.classList.contains('gi')")
+    pg.click('.gi >> nth=0'); pg.wait_for_timeout(300); inert=pg.evaluate("document.getElementById('app').inert"); pg.go_back(); pg.wait_for_timeout(600)
+    T('billedvisning: Tab bliver i vinduet, Esc giver fokus tilbage, tilbage-knappen lukker den',all(tabs) and f1 and inert and pg.is_hidden('#lb') and pg.evaluate('location.hash')=='#galleri' and not pg.evaluate("document.getElementById('app').inert") and pg.evaluate("document.body.style.overflow")=='',(tabs,f1,inert,pg.evaluate('location.hash')))
+    pg.click('.gi >> nth=0'); pg.wait_for_timeout(300); pg.click('#lbs figure >> nth=0 >> [data-lbclose]'); pg.wait_for_timeout(900); h1=pg.evaluate('location.hash'); pg.go_back(); pg.wait_for_timeout(600)
+    T('billedvisning: Se øllen åbner øllen, og tilbage fører til galleriet',h1.startswith('#beer-') and pg.is_hidden('#lb') and pg.evaluate('location.hash')=='#galleri',(h1,pg.evaluate('location.hash')))
     pg.goto(URL+'#stilguide'); pg.wait_for_timeout(300); pg.click('[data-brew]'); pg.wait_for_timeout(400); T('brewery page opens',pg.evaluate('location.hash').startswith('#bryggeri-') and 'Fanø Bryghus' in pg.inner_text('h2'))
     pg.goto(URL+'#dagbog'); pg.wait_for_timeout(300); T('diary lists my beer','Skærgaard' in pg.inner_text('#app'))
     # --- genstand-tæller
@@ -247,9 +255,15 @@ def run(b,name,vw):
     if vw[0]>1100:
         pg.click('#navMore'); pg.wait_for_timeout(200); vis=pg.is_visible('#navdd a[data-nav="smagning"]'); pg.click('#navdd a[data-nav="venner"]'); pg.wait_for_timeout(400)
         T('menu: Mere åbner og fører til Venner',vis and pg.evaluate('location.hash')=='#venner' and not pg.is_visible('#navdd') and pg.evaluate("document.querySelector('.navmore').classList.contains('cur')"))
+        pg.click('#navMore'); pg.wait_for_timeout(200); pg.keyboard.press('Tab'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+        T('menu: Esc lukker Mere og giver fokus tilbage til knappen',not pg.is_visible('#navdd') and pg.evaluate('document.activeElement.id')=='navMore' and pg.get_attribute('#navMore','aria-expanded')=='false',(pg.evaluate('document.activeElement.id'),pg.get_attribute('#navMore','aria-expanded')))
     else:
         pg.click('#menuBtn'); pg.wait_for_timeout(250); vis=pg.is_visible('#navdd a[data-nav="smagning"]') and pg.is_visible('#nav a[data-nav="profil"]'); pg.click('#navdd a[data-nav="genstande"]'); pg.wait_for_timeout(400)
         T('menu: mobilmenuen viser alle sider og lukker efter valg',vis and pg.evaluate('location.hash')=='#genstande' and not pg.is_visible('#nav') and not over())
+        pg.click('#menuBtn'); pg.wait_for_timeout(250); pg.keyboard.press('Tab'); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
+        T('menu: Esc lukker mobilmenuen og giver fokus tilbage til menuknappen',not pg.is_visible('#nav') and pg.evaluate('document.activeElement.id')=='menuBtn' and pg.get_attribute('#menuBtn','aria-expanded')=='false',(pg.evaluate('document.activeElement.id'),pg.get_attribute('#menuBtn','aria-expanded')))
+    pg.focus('#langBtn'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200); pg.keyboard.press('Tab'); inside=pg.evaluate("!!document.activeElement.closest('.langw')"); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    T('menu: Esc lukker sprogvalget og giver fokus tilbage til knappen',inside and pg.evaluate('document.activeElement.id')=='langBtn' and pg.get_attribute('#langBtn','aria-expanded')=='false',(inside,pg.evaluate('document.activeElement.id')))
     # --- venner: smagerside, følg, feed
     pg.goto(URL+'#smager-Magnus'); pg.wait_for_timeout(500)
     T('smager: side med navn, antal og enighed',pg.inner_text('h1')=='Magnus' and '6 øl bedømt' in pg.inner_text('.thead') and '81 % enige' in pg.inner_text('.thead'),pg.inner_text('.thead'))
@@ -506,6 +520,16 @@ with sync_playwright() as p:
         foc=pg.evaluate('document.activeElement.id'); pg.click('#scanX'); pg.clock.run_for(500); foc2=pg.evaluate('document.activeElement.id')
         check('scanner: fokus flytter til Luk og tilbage til Scan bagefter',foc=='scanX' and foc2=='scanAdd',(foc,foc2))
         check('scanner: efter 12 sekunder uden kode kommer et råd, og Luk lukker kameraet',t0=='Hold stregkoden inden for rammen' and 'Kan den ikke læses' in t1 and pg.is_hidden('#scan') and pg.input_value('#bCode')=='',(t0,t1))
+        c.close()
+        # telefonens tilbage-knap lukker kameraet og bliver på Tilføj øl, så det, man har skrevet, ikke forsvinder
+        c=b2.new_context(viewport={'width':390,'height':844},service_workers='block',permissions=['camera']); c.route(f'https://{HOST}/**',Mock().handle)
+        c.add_init_script("window.BarcodeDetector=class{static async getSupportedFormats(){return['ean_13']}async detect(){return[]}}")
+        pg=c.new_page(); pg.goto(URL+'#alle'); pg.wait_for_timeout(600); pg.goto(URL+'#tilfoej'); pg.wait_for_timeout(600); pg.fill('#bName','Halvt udfyldt'); pg.click('#scanAdd'); pg.wait_for_selector('#scan:not([hidden])',timeout=8000)
+        inert=pg.evaluate("document.getElementById('app').inert"); pg.go_back(); pg.wait_for_timeout(700)
+        st=(inert,pg.is_hidden('#scan'),pg.evaluate('location.hash'),pg.input_value('#bName'),pg.evaluate("document.getElementById('app').inert"),pg.evaluate('document.activeElement.id'),pg.evaluate("document.getElementById('scanV').srcObject.getTracks().every(t=>t.readyState==='ended')"))
+        check('scanner: tilbage-knappen lukker kameraet og bliver på siden med det, man har skrevet',st==(True,True,'#tilfoej','Halvt udfyldt',False,'scanAdd',True),st)
+        pg.click('#scanAdd'); pg.wait_for_selector('#scan:not([hidden])',timeout=8000); pg.keyboard.press('Escape'); pg.wait_for_timeout(700); h1=pg.evaluate('location.hash'); pg.go_back(); pg.wait_for_timeout(700)
+        check('scanner: efter Esc fører tilbage-knappen til siden før',h1=='#tilfoej' and pg.evaluate('location.hash')=='#alle',(h1,pg.evaluate('location.hash')))
         c.close(); b2.close()
     # siden må ikke hoppe, mens den indlæses (Cumulative Layout Shift under 0,1, som Google kalder god). Måles kun i Chromium.
     if os.environ.get('BROWSER','chromium')=='chromium':

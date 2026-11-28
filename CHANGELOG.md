@@ -4,6 +4,12 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (19:48–20:22): tilbage-knap, Tab og Esc i vinduer og menuer
+- **Telefonens tilbage-knap lukker billedvisningen og scanneren.** Før skiftede den side: i galleriet blev billedet hængende oven på den forrige side, og på Tilføj øl forsvandt det, man havde skrevet, hvis man trykkede tilbage for at lukke kameraet. Nu har de to vinduer deres eget trin i historikken. Det gælder også Android-appen.
+- **Tab bliver i vinduet.** Med Tab kunne man komme ud på siden bag billedvisningen. Nu er resten af siden låst (`inert`), mens vinduet er åbent, og fokus kommer tilbage til billedet, man åbnede. Scanneren er nu også markeret som et vindue (`aria-modal`).
+- **Esc lukker mobilmenuen, Mere og sprogvalget** og giver fokus tilbage til knappen. Før blev mobilmenuen stående, og fokus forsvandt, når sprogvalget lukkede.
+- **Tests:** `test_site.py` tjekker Tab, Esc og tilbage-knappen i billedvisningen, "Se øllen" fra billedvisningen, tilbage-knappen og Esc i scanneren (det skrevne er der stadig, kameraet er slukket) og Esc i de tre menuer.
+
 ### Aften (19:26–19:48): Nyt på siden
 - **"Nyt på siden"** har et nyt punkt øverst: "Se, hvad der ikke er delt" (Min profil og øllens side siger nu, når noget kun ligger på telefonen). På engelsk: "See what hasn't been shared".
 - **`FUNKTIONER.md`:** Smagningens nye besked uden net og stjernerne på egen linje er beskrevet.
