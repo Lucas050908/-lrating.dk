@@ -294,7 +294,7 @@ Alle test bruger Playwright og en lokal server: `python3 -m http.server 8811 &`.
 
 - **Service worker i test:** Playwright kan ikke altid fange netværkskald fra en side, der styres af en service worker (set i WebKit). Derfor kører alle test med `service_workers='block'`. Den ene undtagelse er offline-tjekket i `test_site.py`, hvor siden får at vide, at den er offline, så den ikke prøver at synkronisere.
 - **Andre browsere:** `BROWSER=webkit python3 tests/test_site.py` kører testen i Safaris motor (kræver `python -m playwright install webkit`). På GitHub kører alle tre test også i WebKit og i Firefox (`BROWSER=firefox`). De to job bliver røde, hvis noget fejler, men stopper ikke resten af kørslen, fordi browserne på Linux ikke er helt de samme som på en telefon. I Firefox springes tjekket uden net over, fordi testværktøjet dér afviser navigation uden net, før service workeren bliver spurgt.
-- **GitHub Actions (`test.yml`):** `test_site.py`, `test_sync.py` og `test_en.py` kører ved hver ændring af siden. `e2e_supabase.py` kører kun ved manuel start eller når commit-beskeden indeholder `[database-test]`.
+- **GitHub Actions (`test.yml`):** `test_site.py`, `test_sync.py` og `test_en.py` kører ved hver ændring af siden. `e2e_supabase.py` kører kun ved manuel start eller når commit-beskeden indeholder `[database-test]`. Når en test retter i lageret (`localStorage`), gør den det fra `robots.txt` på samme adresse, så sidens egen kode ikke kører og kan gemme oven i rettelsen.
 - Byggemiljøet, hvor koden skrives, kan ikke selv nå Supabase. Derfor køres testen mod den rigtige database på GitHub.
 
 ## Manifest-id og genveje

@@ -4,6 +4,9 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (22:09–22:33): testen mod den rigtige database
+- **Slutkørsel mod den rigtige database:** alle tjek bestod undtagen 11d (login fornyes, og en rettelse gemmes bagefter). Rettelsen blev skrevet i lageret, mens siden kørte og var i gang med at synkronisere efter det nye login, så siden kunne nå at gemme oven i den. Det er testen, der gjorde noget, en bruger ikke kan (brugere retter i formularen). Testen retter nu lageret fra `robots.txt`, hvor sidens kode ikke kører, ligesom `test_en.py` og `test_site.py` gør.
+
 ### Aften (21:53–22:09): stjerner med tastaturet
 - **Pilene virker nu i stjernerne.** Stjernerne er markeret som en radiogruppe for skærmlæsere, men pilene gjorde ingenting, og hver af de 25 stjerner i en bedømmelse var sin egen Tab-plads. Nu er der én Tab-plads pr. kategori (den valgte stjerne), pil højre/venstre (og op/ned) vælger én stjerne mere eller mindre, og Home/End giver 1 og 5. Gælder også smagninger.
 - **`test_site.py`:** Tjekker pile, Home, End og Tab-pladserne.
