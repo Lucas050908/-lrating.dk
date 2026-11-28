@@ -354,6 +354,13 @@ with sync_playwright() as p:
     tv=list(M7.t['tours'].values())
     check('uden net: øl med billede og bedømmelse, byttur med stop og smagning deles alle, når nettet er tilbage',none_yet and [v['name'] for v in M7.t['beers'].values()]==['Offline øl'] and len(M7.t['reviews'])==1 and len(M7.store)==1 and len(tv)==1 and len(tv[0]['data']['stops'])==1 and len(M7.members)==1 and [v['data']['name'] for v in M7.t['tastings'].values()]==['Offline smagning'],(none_yet,list(M7.t['beers']),len(M7.t['reviews']),len(M7.store),tv,list(M7.members),list(M7.t['tastings'])))
     O7.context.close()
+    # et link til en smagning åbnet uden net: siden må ikke blive ved med at sige "Henter…", men skal tilbyde at prøve igen
+    M8=Mock(); M8.t['tastings']['tastlink1']={'id':'tastlink1','owner':'vaert','data':{'name':'Linksmagning','host':'Sofie','blind':True,'revealed':False,'beers':['X','Y']}}
+    M8.down=True; L8=ctx3({"beers":[],"reviews":[],"me":"Lucas"},M8); L8.goto(URL+'#smagning-tastlink1'); L8.wait_for_timeout(2500)
+    t1=L8.inner_text('#app'); retry=L8.query_selector('#tastRetry') is not None
+    M8.down=False; L8.click('#tastRetry') if retry else None; L8.wait_for_timeout(2500)
+    check('uden net: et link til en smagning siger, at den ikke kunne hentes, og "Prøv igen" henter den, når nettet er tilbage','kunne ikke hentes' in t1 and 'Henter' not in t1 and retry and 'Linksmagning' in L8.inner_text('#app'),(t1[:100],retry,L8.inner_text('#app')[:80]))
+    L8.context.close()
     # datoer: dansk tid med sommertid. Et døgn kan have 23 eller 25 timer, og det må ikke give en dag for meget
     from datetime import datetime
     from zoneinfo import ZoneInfo

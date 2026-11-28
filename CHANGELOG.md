@@ -4,6 +4,11 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-11-28
 
+### Aften (19:14–19:26): et link til en smagning uden net
+- **Fundet:** Åbnede man et link til en smagning uden forbindelse, stod der "Henter smagningen…" for altid. Beskeden om, at den ikke kunne hentes, forsvandt efter 3 sekunder, og der var ingen vej videre. Nu står der "Smagningen kunne ikke hentes. Tjek forbindelsen, og prøv igen." med en knap, der prøver igen.
+- **Test:** `test_sync.py` åbner linket uden net og trykker "Prøv igen", når nettet er tilbage.
+- **Skærmbilleder på tablet (768 px) og engelsk** af forsiden, Årets øl, Beer buddies, Nyt, Stilguide, Ølkalender, Byttur, Smagning, Swipe og Genstande: intet andet at rette.
+
 ### Aften (18:54–19:13): ord, der knækkede midt i
 - **Fundet ved at gennemse skærmbilleder:** `#app` har `overflow-wrap:anywhere`, så lange ord fra brugerne ikke gør siden for bred. Det lader også alle andre ord knække hvor som helst, når der er trangt. Et script har gennemgået 28 sider i 4 bredder på dansk og engelsk og fundet:
   - **Smagningens stemmeseddel:** "Øl A" blev klemt til ét bogstav i bredden, så bogstaverne stod under hinanden, på tablet og pc (kolonnen er smal). Nu kommer stjernerne på linjen under, når der ikke er plads (container query på `.tform`).
