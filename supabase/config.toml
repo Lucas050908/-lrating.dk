@@ -5,6 +5,18 @@
 # og mailen med koden er den samme skabelon (mail-skabelon.html). Mails bliver fanget lokalt og kommer ingen steder hen.
 project_id = "olrating-test"
 
+# Portene ligger med vilje under 32768. Supabases egne standardporte (54321 og frem) ligger i det område, Linux selv deler ud af
+# til udgående forbindelser, og så kan en port være optaget, når kopien skal starte (set én gang på GitHub: "address already in use").
+[api]
+port = 14321
+
+[db]
+port = 14322
+shadow_port = 14320
+
+[local_smtp]
+port = 14324
+
 [db.seed]
 enabled = false
 

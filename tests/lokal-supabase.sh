@@ -5,7 +5,11 @@
 set -e
 cd "$(dirname "$0")/.."
 # Kun det, login har brug for: database, login-motor, PostgREST, billedlager, indgang (Kong) og mailfanger
-supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor,postgres-meta
+n=0
+until supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor,postgres-meta; do
+  n=$((n+1)); [ "$n" -ge 3 ] && { echo "Den lokale Supabase kunne ikke starte"; exit 1; }
+  echo "Prøver igen om lidt ($n. gang)"; supabase stop --no-backup >/dev/null 2>&1 || true; sleep 8
+done
 supabase status -o env 2>/dev/null | grep -E '^[A-Z0-9_]+=' > /tmp/sb.env
 . /tmp/sb.env
 # client_min_messages=warning: ellers fylder "policy findes ikke, springer over" hele loggen første gang filerne køres

@@ -8,9 +8,9 @@ def env(*names,default=''):
         v=(os.environ.get(n) or '').strip().strip('"').strip("'")
         if v: return v
     return default
-API=env('API_URL',default='http://127.0.0.1:54321').rstrip('/')
+API=env('API_URL',default='http://127.0.0.1:14321').rstrip('/')
 ANON=env('ANON_KEY','PUBLISHABLE_KEY'); SERVICE=env('SERVICE_ROLE_KEY','SECRET_KEY')
-MAILS=env('MAILPIT_URL','INBUCKET_URL',default='http://127.0.0.1:54324').rstrip('/')
+MAILS=env('MAILPIT_URL','INBUCKET_URL',default='http://127.0.0.1:14324').rstrip('/')
 CORS={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','access-control-expose-headers':'*'}
 DROP={'host','origin','referer','content-length','accept-encoding','connection'}
 log=[]   # hvert kald fra siden: enhed, kald og svar (med fejlteksten, hvis svaret er en fejl)

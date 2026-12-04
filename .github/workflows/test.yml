@@ -86,6 +86,7 @@ jobs:
           version: latest
       - run: pip install playwright && python -m playwright install --with-deps chromium
       - name: Start en lokal Supabase og læg databasen ind
+        id: sb
         run: sh tests/lokal-supabase.sh
       - name: Start siden
         run: python3 -m http.server 8811 >/dev/null 2>&1 &
@@ -94,12 +95,12 @@ jobs:
           set -a; . /tmp/sb.env; set +a
           python3 tests/e2e_konto.py
       - name: Deling mellem to enheder, billeder, byttur, smagning og sletning
-        if: always()
+        if: ${{ !cancelled() && steps.sb.outcome == 'success' }}
         run: |
           set -a; . /tmp/sb.env; set +a
           E2E_LOCAL=1 python3 tests/e2e_supabase.py
       - name: Log fra login-motoren (kun hvis noget fejlede)
-        if: failure()
+        if: ${{ failure() && steps.sb.outcome == 'success' }}
         run: |
           docker ps --format '{{.Names}}  {{.Status}}'
           docker logs supabase_auth_olrating-test 2>&1 | tail -n 150
