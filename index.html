@@ -665,7 +665,12 @@ async function sbFetch(path,o=Object.create(null)){const h={apikey:SB.key,...(o.
 /* En anden fane (eller appen) kan have fornyet login i mellemtiden. Et refresh-token kan kun bruges én gang, så tag den nyeste session fra lageret,
    før der fornyes. Ellers ville fornyelsen med det gamle token blive afvist, og enheden få en ny bruger. */
 function sbFresh(){try{const x=JSON.parse(LS.getItem(SBK)||'null');if(x&&x.access_token&&x.access_token!==sbSess?.access_token&&x.expires_at&&x.expires_at>(sbSess?.expires_at||0))sbSess=x}catch(e){}}
-async function sbAuth(){const now=Date.now()/1000;sbFresh();if(sbSess&&sbSess.expires_at>now+60)return;const was=isAcct()?sbSess.user.email:'';
+/* Kun ét login-kald ad gangen: Synkroniseringen og fx et link til en smagning beder om login samtidig, når siden åbnes. Uden dette fik en ny enhed
+   oprettet to anonyme brugere. Det, der blev gemt under den første, kunne enheden så ikke rette bagefter, og Supabase tillader kun 30 nye brugere i timen fra samme net. */
+let sbAuthP=null;
+function sbAuth(){return sbAuthP||(sbAuthP=sbAuth1().finally(()=>{sbAuthP=null}))}
+async function sbAuthNow(){if(sbAuthP)await sbAuthP.catch(()=>{});if(sbSess)sbSess.expires_at=0;return sbAuth()}   /* forny nu, også selvom login ikke er udløbet endnu */
+async function sbAuth1(){const now=Date.now()/1000;sbFresh();if(sbSess&&sbSess.expires_at>now+60)return;const was=isAcct()?sbSess.user.email:'';
   try{if(sbSess?.refresh_token){sbSess=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:sbSess.refresh_token},anon:true})}else throw 0}
   catch(e){sbFresh();if(sbSess&&sbSess.expires_at>now+60)return;if(sbSess?.refresh_token&&!(e.status>=400&&e.status<500&&e.status!==408&&e.status!==429))throw e;   /* kun et klart nej (fx udløbet) giver en ny bruger. Ved serverfejl eller intet net beholdes brugeren, ellers kunne man ikke længere rette sine egne øl */
     sbSess=await sbFetch('/auth/v1/signup',{method:'POST',body:{data:{}},anon:true});
@@ -721,7 +726,7 @@ async function acctVerify(code){let old='',tk=null;
   try{await sbAuth();old=myUid();tk=await sbFetch('/rest/v1/rpc/konto_flyt_start',{method:'POST',body:{}})}
   catch(e){if(!e||!e.status||e.status>=500||e.status===408||e.status===429)throw e}   /* intet net eller en serverfejl: stop her, så man ikke bliver logget ind uden at få enhedens øl med. Et klart nej (fx en database uden 003): log ind alligevel */
   const r=await sbFetch('/auth/v1/verify',{method:'POST',body:{type:AC.flow==='new'?'email_change':'email',email:AC.email,token:code},anon:true});
-  if(r&&r.access_token)setSess(r);else{if(sbSess)sbSess.expires_at=0;await sbAuth()}
+  if(r&&r.access_token)setSess(r);else await sbAuthNow()
   if(!isAcct())throw Object.assign(new Error('403 ikke bekræftet'),{status:403});
   if(typeof tk==='string'&&old&&old!==myUid())S.flyt={t:tk,old,at:Date.now()};
   delete S.lost;AC=AC0();acKeep();save();await acctMove().catch(()=>{})}

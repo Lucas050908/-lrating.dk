@@ -266,6 +266,12 @@ with sync_playwright() as p:
     check('konto: mangler databasen tilføjelsen, står der at mails ikke er slået til','ikke slået til' in K1.inner_text('#acctBox') and K1.query_selector('#mp_news') is None,K1.inner_text('#acctBox')[:120]); M.no_konto.clear()
     K1.reload(); K1.wait_for_timeout(2500); K1.click('#acDel'); K1.wait_for_timeout(3000)
     check('konto: slet konto fjerner login, mailvalg og det, der lå på kontoen','lucas@example.dk' not in M.emails and uid1 not in M.prefs and uid1 not in M.kdata and K1.query_selector('#acMail') is not None and not sb(K1)['user'].get('email'),list(M.emails))
+    # --- en helt ny enhed, der åbner et link til en smagning: synkroniseringen og opslaget af smagningen beder om login samtidig. Der må kun blive oprettet én bruger
+    M5=Mock(); M5.t['tastings']['nyenhed123']={'id':'nyenhed123','owner':'00000000-0000-4000-8000-00000000aaaa','data':{'name':'Julesmagning','host':'Magnus','blind':False,'revealed':False,'beers':['Øl A','Øl B']},'updated_at':'2026-12-01T10:00:00Z'}
+    c5=b.new_context(viewport={'width':390,'height':844},locale='da-DK',service_workers='block'); c5.route(f'https://{HOST}/**',M5.handle); N5=c5.new_page()
+    N5.add_init_script("if(!localStorage.getItem('olrating-v1'))localStorage.setItem('olrating-v1',%s);"%json.dumps(json.dumps({**kb('un5','Venter på at blive delt'),'me':'Lucas'})))
+    N5.goto(URL+'#smagning-nyenhed123'); N5.wait_for_timeout(4000); n5=sum(1 for l in M5.log if '/auth/v1/signup' in l); u5=sb(N5)['user']['id']
+    check('login: en ny enhed, der åbner et link til en smagning, får kun én bruger, og dens øl er dens egen',n5==1 and len(M5.users)==1 and M5.t['beers'].get('un5',{}).get('owner')==u5 and 'Julesmagning' in N5.inner_text('#app'),(n5,list(M5.users),M5.t['beers'].get('un5',{}).get('owner'),u5)); c5.close()
     # --- enig eller uenig (swipe): stemmer på andres bedømmelser, tal hos den der har bedømt
     M2=Mock(); errs2=[]
     def ctx2(state):
