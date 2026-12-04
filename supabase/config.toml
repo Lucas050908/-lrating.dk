@@ -1,0 +1,54 @@
+# Bruges KUN af testen tests/e2e_konto.py.
+# Den starter en lokal kopi af Supabase (på GitHub), så login med kode på mail kan prøves mod den rigtige login-motor.
+# Den rigtige database på supabase.com bruger ikke denne fil. Dens indstillinger sættes i Supabases kontrolpanel (se docs/KONTO.md).
+# Indstillingerne herunder svarer til dem, den rigtige side skal have: anonyme brugere slået til, mailen skal bekræftes,
+# og mailen med koden er den samme skabelon (mail-skabelon.html). Mails bliver fanget lokalt og kommer ingen steder hen.
+project_id = "olrating-test"
+
+# Portene ligger med vilje under 32768. Supabases egne standardporte (54321 og frem) ligger i det område, Linux selv deler ud af
+# til udgående forbindelser, og så kan en port være optaget, når kopien skal starte (set én gang på GitHub: "address already in use").
+[api]
+port = 14321
+
+[db]
+port = 14322
+shadow_port = 14320
+
+[local_smtp]
+port = 14324
+
+[db.seed]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://localhost:8811"
+enable_signup = true
+enable_anonymous_sign_ins = true
+# Slået fra med vilje: testen viser, at en enhed uden login kan blive til en konto uden "manual linking".
+enable_manual_linking = false
+
+# Testen logger ind og ud mange gange fra samme adresse på kort tid. Derfor høje lofter her.
+[auth.rate_limit]
+email_sent = 1000
+anonymous_users = 1000
+token_refresh = 1000
+sign_in_sign_ups = 1000
+token_verifications = 1000
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+# Hos Supabase er standarden 60 sekunder mellem to mails til samme bruger. Her 3 sekunder, så testen ikke skal vente så længe.
+max_frequency = "3s"
+otp_length = 6
+otp_expiry = 3600
+
+[auth.email.template.magic_link]
+subject = "Din kode til ølrating.dk"
+content_path = "./supabase/mail-skabelon.html"
+
+[auth.email.template.email_change]
+subject = "Din kode til ølrating.dk"
+content_path = "./supabase/mail-skabelon.html"

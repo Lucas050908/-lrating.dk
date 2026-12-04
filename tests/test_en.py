@@ -6,7 +6,7 @@ ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path.insert
 URL=os.environ.get('SITE','http://localhost:8811/')
 from mock_supabase import Mock,HOST
 from playwright.sync_api import sync_playwright
-res=[]
+res=[]; hints=[]   # hints: om de nye tilstande i kontoboksen faktisk blev vist under gennemgangen (ellers tjekkes deres tekster ikke)
 def check(n,c,x=''):
     res.append(bool(c)); print(('PASS ' if c else 'FAIL ')+n,'' if c else x)
 NOW=datetime.datetime(2026,11,26,20,30)   # uret står stille, så teksterne er ens i de to gennemløb
@@ -115,7 +115,12 @@ def crawl(b,lang):
     go('#privatliv','#privatliv+konto'); go('#afmeld-ikke-en-noegle','#afmeld+ugyldig')
     go('#afmeld-00000000-0000-4000-a000-999999999999','#afmeld+ukendt'); clk('#unsubGo'); pg.wait_for_timeout(600); grab('#afmeld+ukendt+svar')
     go('#afmeld-'+next(iter(M.unsub.values()),'x'),'#afmeld'); clk('#unsubGo'); pg.wait_for_timeout(600); grab('#afmeld+svar')
-    pg.goto(URL+'#profil'); pg.wait_for_timeout(1500); clk('#acOut'); pg.wait_for_timeout(2500); pg.evaluate("localStorage.removeItem('olrating-konto')")
+    own=M.t['beers']['a1']['owner']; M.t['beers']['a1']['owner']='00000000-0000-4000-8000-00000000eeee'; pg.evaluate("sbSync()"); pg.wait_for_timeout(1800); go('#beer-a1','#beer+anden enhed+logget ind')   # en øl med mit navn, som en anden enhed ejer
+    M.t['beers']['a1']['owner']=own; pg.evaluate("sbSync()"); pg.wait_for_timeout(1500)
+    pg.goto(URL+'#profil'); pg.wait_for_timeout(1500); clk('#acOut'); pg.wait_for_timeout(2500); go('#beer-a1','#beer+anden enhed')
+    pg.goto(URL+'robots.txt'); pg.evaluate("(()=>{const S=JSON.parse(localStorage.getItem('olrating-v1'));S.lost='lucas@example.dk';localStorage.setItem('olrating-v1',JSON.stringify(S))})()"); go('#profil','#konto+logget ud af sig selv',900)
+    hints.append((lang,'#beer+anden enhed+logget ind' in out and any('anden enhed' in x or 'another device' in x for x in out['#beer+anden enhed+logget ind']),any('anden enhed' in x or 'another device' in x for x in out['#beer+anden enhed']),any('logget ud af' in x or 'logged out of' in x for x in out['#konto+logget ud af sig selv'])))
+    clk('#acLostX'); pg.wait_for_timeout(300); pg.evaluate("localStorage.removeItem('olrating-konto')")
     # uden navn
     seed('')
     for h in ['#profil','#dagbog','#venner','#byttur','#smagning','#genstande','#beer-a1','#byttur-futtour01','#smagning-tastgues1','']: go(h,h+'+ukendt')
@@ -167,6 +172,12 @@ def main():
                 t=q.group(1) if q.group(1) is not None else re.sub(r'\$\{(?:[^{}]|\{[^{}]*\})*\}','7',q.group(2))
                 t=t.replace("\\'","'")
                 if t.startswith(' '): t='7'+t     # tekst, der sættes efter et navn
+                if re.search(r'[a-zæøå]{3,}',t) and ' ' in t and t not in lits: lits.append(t)
+        for fn in ['acErr']:   # funktioner, der giver teksten til en besked
+            i=src.index('function '+fn+'('); i=src.index('{',i)+1; d=1; j=i
+            while j<len(src) and d: d+=(src[j]=='{')-(src[j]=='}'); j+=1
+            for q in re.finditer(r"'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`",src[i:j-1]):
+                t=q.group(1) if q.group(1) is not None else re.sub(r'\$\{(?:[^{}]|\{[^{}]*\})*\}','7',q.group(2))
                 if re.search(r'[a-zæøå]{3,}',t) and ' ' in t and t not in lits: lits.append(t)
         # --- sprogvælgeren: skift uden at siden hentes igen, og tilbage til præcis den samme danske tekst
         c2=b.new_context(service_workers='block',viewport={'width':1280,'height':900},locale='en-GB'); c2.route(f'https://{HOST}/**',M0.handle); p2=c2.new_page(); p2.clock.set_fixed_time(NOW); p2.goto(URL); p2.wait_for_timeout(1500)
@@ -224,6 +235,7 @@ def main():
     check('[en] browsere på andre sprog får et vink om engelsk',hint)
     check('[en] ingen fejl i konsollen på dansk eller engelsk',not e1 and not e2,(e1[:2],e2[:2]))
     check('[en] de samme sider er gennemgået i begge sprog',set(da)==set(en) and len(da)>80,len(da))
+    check('[en] kontoens nye tilstande blev vist på begge sprog (øl fra en anden enhed, logget ud af sig selv)',len(hints)==2 and all(h[1] and h[2] and h[3] for h in hints),hints)
     check('[en] ordbogen er gyldig og uden kæder',not info['bad'],info['bad'][:5])
     import collections; dsrc=open(os.path.join(ROOT,'js','en.js'),encoding='utf-8').read()
     dups=[k for k,c in collections.Counter(re.findall(r'"((?:[^"\\]|\\.)*)":"',dsrc)).items() if c>1]

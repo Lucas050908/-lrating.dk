@@ -1,13 +1,19 @@
 """Prøver siden mod den RIGTIGE database (køres i GitHub Actions, ikke lokalt).
 Opretter en test-øl, en test-bedømmelse, en test-tur og en test-smagning med tydelige TEST-navne og sletter dem igen til sidst.
-Startes ved at skrive [database-test] i en commit-besked, der ændrer noget i tests/ eller på siden."""
+Startes ved at skrive [database-test] i en commit-besked, der ændrer noget i tests/ eller på siden.
+Med E2E_LOCAL=1 kører det samme forløb i stedet mod en lokal kopi af Supabase (tests/lokal-supabase.sh), hvor alle filerne i supabase/ er lagt ind,
+også dem, der ikke er kørt i den rigtige database endnu. Det sker ved hver ændring og rører ikke den rigtige database."""
 import json,os,sys,time,urllib.request,urllib.error,datetime
 from playwright.sync_api import sync_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from mock_supabase import JPG
 import base64
 URL=os.environ.get('SITE','http://localhost:8811/')
-SB='https://bbcegrufmzgfgzxazldr.supabase.co'; KEY='sb_publishable_mf5v3jp_xYx7wJj1lgCr-Q_JUFuzXOY'
+import lokal
+LOCAL=bool(os.environ.get('E2E_LOCAL'))
+PUB=lokal.PUB   # adressen, siden bruger (står også i billedadresser)
+SB=lokal.API if LOCAL else PUB; KEY=lokal.ANON if LOCAL else 'sb_publishable_mf5v3jp_xYx7wJj1lgCr-Q_JUFuzXOY'
+if LOCAL and not KEY: print('Mangler ANON_KEY fra `supabase status -o env`'); sys.exit(2)
 RID=format(int(time.time()),'x'); BID='utest'+RID; R1='rtest'+RID; R2='rtestb'+RID; NAME='TEST '+RID+' slettes automatisk'
 DATA='data:image/jpeg;base64,'+base64.b64encode(JPG).decode()
 R={}
@@ -28,7 +34,7 @@ def wait(fn,sec=35):
     while time.time()-t<sec:
         v=fn()
         if v: return v
-        time.sleep(1.5)
+        lokal.nap(1.5)   # mod den lokale kopi skal der ventes gennem en side, ellers bliver sidens kald ikke sendt videre imens
     return v
 row=lambda tb,q: (lambda c,d: d if c==200 and isinstance(d,list) else [])(*api(f'/rest/v1/{tb}?{q}&select=*'))
 sess=lambda pg: json.loads(pg.evaluate("localStorage.getItem('olrating-sb')") or 'null')
@@ -40,7 +46,8 @@ tokA=tokB=None; tid=None; sid=None; img=None; errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch()
     def ctx(name,state=None):
-        c=b.new_context(viewport={'width':390,'height':844}); pg=c.new_page()
+        c=b.new_context(viewport={'width':390,'height':844},**({'service_workers':'block'} if LOCAL else {})); pg=c.new_page()
+        if LOCAL: lokal.route_local(c,name); lokal.PUMP.append(pg)
         # testen må ikke tælle med i besøgstælleren på siden (hver kørsel lagde ellers 4-5 besøg til)
         c.route('**/rest/v1/rpc/besoeg',lambda r:r.fulfill(status=200,content_type='application/json',body='{"total":0,"today":0,"week":0,"since":"2026-11-26"}'))
         pg.on('pageerror',lambda e:errs.append(name+': '+str(e)))
@@ -54,8 +61,8 @@ with sync_playwright() as p:
         ok('1 anonymt login virker',tokA and sA['user'].get('is_anonymous'),sA)
         r=wait(lambda: row('beers','id=eq.'+BID)); ok('2 øl gemmes i databasen',r and r[0]['owner']==uidA and r[0]['name']==NAME,r)
         rr=wait(lambda: row('reviews','id=eq.'+R1),15); ok('3 bedømmelse gemmes',rr and rr[0]['who']=='TestA',rr)
-        img=(r and r[0].get('img')) or ''; ok('4 billede uploades',img.startswith(SB+'/storage/v1/object/public/billeder/'+str(uidA)+'/'),img)
-        c,d=api(img[len(SB):],raw=True) if img else (0,''); ok('5 billedet kan ses af alle',c==200 and len(d)>100,(c,str(d)[:80]))
+        img=(r and r[0].get('img')) or ''; ok('4 billede uploades',img.startswith(PUB+'/storage/v1/object/public/billeder/'+str(uidA)+'/'),img)
+        c,d=api(img[len(PUB):],raw=True) if img else (0,''); ok('5 billedet kan ses af alle',c==200 and len(d)>100,(c,str(d)[:80]))
         c,d=api('/rest/v1/beers',method='POST',body={'id':'uhack'+RID,'name':'HACK','data':{}}); ok('6 uden login kan man ikke oprette',c in(401,403),(c,d))
         Bp=ctx('TestB'); Bp.goto(URL+'#alle'); Bp.wait_for_selector('#q')
         def seen():
@@ -104,7 +111,7 @@ with sync_playwright() as p:
         A.goto(URL+'#beer-'+BID); A.wait_for_selector('#delBeer',timeout=20000); A.click('#delBeer')
         ok('15 slettet øl forsvinder fra databasen',wait(lambda: not row('beers','id=eq.'+BID),45) and not row('reviews','beer=eq.'+BID))
         def imgGone():
-            c,_=api(img[len(SB):]+'?t='+str(time.time()),raw=True); return c!=200
+            c,_=api(img[len(PUB):]+'?t='+str(time.time()),raw=True); return c!=200
         ok('16 billedet slettes også',img and wait(imgGone,25),'billedet ligger der stadig (kræver supabase/002-slet-billeder.sql)')
         A.goto(URL+'#byttur-'+tid); A.wait_for_selector('#tourDel',timeout=20000); A.click('#tourDel')
         ok('17 slettet byttur forsvinder for alle',wait(lambda: not row('tours','id=eq.'+tid),30) and not row('tour_members','tour=eq.'+tid))
@@ -125,6 +132,9 @@ with sync_playwright() as p:
         ok('19 testdata er ryddet væk',not left,left)
         if errs: print('browser-beskeder:',errs[:6])
         b.close()
+if LOCAL:
+    if not all(R.values()): print('--- kald fra siden (enhed, kald, svar):'); print('\n'.join(lokal.log[-300:]))
+    print('ALL PASS' if R and all(R.values()) else f'{list(R.values()).count(False)} FAILED of {len(R)}'); sys.exit(0 if R and all(R.values()) else 1)
 # Hvad ligger der i databasen lige nu? (Alt i databasen er offentligt, så det må gerne stå i loggen.)
 try:
     c,B=api('/rest/v1/beers?select=id,name,brewery,img,created_at,data,owner&order=created_at.desc&limit=1000'); c2,RV=api('/rest/v1/reviews?select=id,who,created_at,owner&order=created_at.desc&limit=1000')
@@ -146,6 +156,12 @@ try:
     c,t=api('/rest/v1/rpc/besoeg_tal',method='POST',body={}); print('STATUS supabase/005 (besøgstæller):',('kørt, %s besøg i alt'%(t.get('total') if isinstance(t,dict) else '?')) if c==200 else 'IKKE kørt endnu (svar %s)'%c)
     c,t=api('/rest/v1/rpc/graenser',method='POST',body={}); print('STATUS supabase/006 (grænser mod spam):',('kørt, øl højst %s i timen'%(t.get('beers',{}).get('time') if isinstance(t,dict) else '?')) if c==200 else 'IKKE kørt endnu (svar %s)'%c)
     c,_=api('/functions/v1/mails',raw=True); print('STATUS funktionen mails:','oprettet' if c==200 else 'oprettet, men "Verify JWT" er slået til' if c==401 else 'IKKE oprettet endnu (svar %s)'%c)
+    # Login med kode på mail: det, der kan ses udefra, af indstillingerne i Supabase (docs/KONTO.md, trin 1). Mailskabelonerne og afsenderen kan ikke ses herfra.
+    c,st=api('/auth/v1/settings'); ex=(st.get('external') or {}) if isinstance(st,dict) else {}
+    if c==200 and isinstance(st,dict):
+        print('STATUS login: anonyme brugere',('OK' if ex.get('anonymous_users') else 'MANGLER (Allow anonymous sign-ins)'),'· login med mail',('OK' if ex.get('email') else 'MANGLER (Email under Sign In / Providers)'),
+              '· mailen skal bekræftes',('OK' if st.get('mailer_autoconfirm') is False else 'MANGLER (Confirm email skal være slået til, ellers kan alle tage en hvilken som helst mailadresse)'),'· nye brugere',('OK' if not st.get('disable_signup') else 'MANGLER (Allow new users to sign up)'))
+    else: print('STATUS login: indstillingerne kunne ikke læses (svar %s)'%c)
 except Exception as e: print('STATUS konto og mails: kunne ikke læses',e)
 print('ALT OK' if all(R.values()) else f'{list(R.values()).count(False)} FEJL af {len(R)}')
 sys.exit(0 if all(R.values()) else 1)

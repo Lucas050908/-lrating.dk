@@ -107,7 +107,7 @@ footer .fbot{padding-bottom:max(18px,env(safe-area-inset-bottom))}
 .swbtns>button{white-space:nowrap;justify-content:center;padding-left:10px;padding-right:10px;font-size:clamp(14px,4.2vw,17px)}
 .swbtns .sm{min-height:40px;padding:8px 12px;font-size:clamp(12.5px,3.6vw,14px);font-weight:600}.rvt{white-space:nowrap}
 .acf{display:flex;gap:10px;flex-wrap:wrap}.acf input{flex:1;min-width:200px}.mpl{display:grid;gap:10px}
-#app button.lnk{background:none;border:0;padding:0;min-height:0;color:var(--glt);font:inherit;font-weight:600;text-decoration:underline;white-space:normal;display:inline;border-radius:4px;cursor:pointer}#app button.lnk:hover{transform:none}
+#app button.lnk{background:none;border:0;padding:0;min-height:0;color:var(--glt);font:inherit;font-weight:600;text-decoration:underline;white-space:normal;display:inline;border-radius:4px;cursor:pointer}#app button.lnk:hover{transform:none}#app button.lnk:disabled{opacity:.55;text-decoration:none;cursor:default}#acWait[hidden]{display:none}
 .langw{position:relative;margin-left:-12px;flex:none}
 .bar .langb{display:inline-flex;align-items:center;gap:7px;height:40px;min-height:0;padding:0 11px 0 9px;border-radius:99px;border:1px solid rgba(255,255,255,.32);background:none;color:#fff;font:600 13px Inter,sans-serif;cursor:pointer}
 .bar .langb:hover,.langw.open .langb{background:rgba(255,255,255,.14)}.langb.busy{opacity:.6}
@@ -651,6 +651,7 @@ const rateRow=(k,l,v=0)=>{v=rateFix(v);return `<div class="rate" data-k="${k}" d
 function rateSet(r,v,pop){v=rateFix(v);r.dataset.v=v;const fl=Math.floor(v+1e-9),fr=r1(v-fl);
   r.querySelectorAll('[data-star]').forEach(b=>{const i=+b.dataset.star,on=i<=fl,part=!on&&i===fl+1&&fr>0;b.classList.remove('on');if(on){if(pop)void b.offsetWidth;b.classList.add('on')}b.classList.toggle('part',part);if(part)b.style.setProperty('--f',fr*100+'%');else b.style.removeProperty('--f');b.setAttribute('aria-checked',i===v);b.tabIndex=i===tabStar(v)?0:-1});
   const o=r.querySelector('.rnv');if(o)o.textContent=v?fmt(v):'–'}
+if(S.flyt&&(typeof S.flyt!=='object'||typeof S.flyt.t!=='string'||typeof S.flyt.old!=='string'||!isFinite(S.flyt.at)))delete S.flyt;if(typeof S.lost!=='string'||!S.lost)delete S.lost;
 if(!S.sh||typeof S.sh!=='object')S.sh={};if(!S.si||typeof S.si!=='object')S.si={};if(!Array.isArray(S.dq))S.dq=[];if(!Array.isArray(S.joins))S.joins=[];
 /* ---------- fælles database (Supabase) ---------- */
 const SB={url:'https://bbcegrufmzgfgzxazldr.supabase.co',key:'sb_publishable_mf5v3jp_xYx7wJj1lgCr-Q_JUFuzXOY'};
@@ -664,10 +665,18 @@ async function sbFetch(path,o=Object.create(null)){const h={apikey:SB.key,...(o.
 /* En anden fane (eller appen) kan have fornyet login i mellemtiden. Et refresh-token kan kun bruges én gang, så tag den nyeste session fra lageret,
    før der fornyes. Ellers ville fornyelsen med det gamle token blive afvist, og enheden få en ny bruger. */
 function sbFresh(){try{const x=JSON.parse(LS.getItem(SBK)||'null');if(x&&x.access_token&&x.access_token!==sbSess?.access_token&&x.expires_at&&x.expires_at>(sbSess?.expires_at||0))sbSess=x}catch(e){}}
-async function sbAuth(){const now=Date.now()/1000;sbFresh();if(sbSess&&sbSess.expires_at>now+60)return;
+/* Kun ét login-kald ad gangen: Synkroniseringen og fx et link til en smagning beder om login samtidig, når siden åbnes. Uden dette fik en ny enhed
+   oprettet to anonyme brugere. Det, der blev gemt under den første, kunne enheden så ikke rette bagefter, og Supabase tillader kun 30 nye brugere i timen fra samme net. */
+let sbAuthP=null;
+function sbAuth(){return sbAuthP||(sbAuthP=sbAuth1().finally(()=>{sbAuthP=null}))}
+async function sbAuthNow(){if(sbAuthP)await sbAuthP.catch(()=>{});if(sbSess)sbSess.expires_at=0;return sbAuth()}   /* forny nu, også selvom login ikke er udløbet endnu */
+async function sbAuth1(){const now=Date.now()/1000;sbFresh();if(sbSess&&sbSess.expires_at>now+60)return;const was=isAcct()?sbSess.user.email:'';
   try{if(sbSess?.refresh_token){sbSess=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:sbSess.refresh_token},anon:true})}else throw 0}
   catch(e){sbFresh();if(sbSess&&sbSess.expires_at>now+60)return;if(sbSess?.refresh_token&&!(e.status>=400&&e.status<500&&e.status!==408&&e.status!==429))throw e;   /* kun et klart nej (fx udløbet) giver en ny bruger. Ved serverfejl eller intet net beholdes brugeren, ellers kunne man ikke længere rette sine egne øl */
-    sbSess=await sbFetch('/auth/v1/signup',{method:'POST',body:{data:{}},anon:true})}
+    sbSess=await sbFetch('/auth/v1/signup',{method:'POST',body:{data:{}},anon:true});
+    /* En konto, hvis login ikke længere gælder (slettet eller logget ud alle steder fra en anden enhed): enheden fortsætter uden konto, men det skal siges,
+       ellers kan man pludselig ikke rette sine øl uden at vide hvorfor */
+    if(was){S.lost=String(was).slice(0,120);delete S.flyt;AC=AC0();acKeep();try{LS.setItem(KEY,JSON.stringify(S))}catch(e){}setTimeout(()=>{toast('Du er blevet logget ud på denne enhed. Log ind igen på Min profil.');if(location.hash==='#profil')softRoute()},0)}}
   if(sbSess)sbSess.expires_at=now+(sbSess.expires_in||3600);   /* regnet fra enhedens eget ur: går uret forkert, passer serverens tidspunkt ikke med det */
   LS.setItem(SBK,JSON.stringify(sbSess))}
 const LOCALF=['rs','avg','owner','_r'];
@@ -694,28 +703,51 @@ async function sbVotes(){if(!rvOk)return;
    KONTO slår funktionen til for alle. Indtil da kan den prøves på én enhed ved at åbne #konto-test. */
 const KONTO=false,kontoOn=()=>KONTO||LS.getItem('olrating-konto')==='1';
 const isAcct=()=>!!(sbSess&&sbSess.user&&sbSess.user.email&&!sbSess.user.is_anonymous);
-const AC0=()=>({step:0,email:'',flow:'',busy:false,prefs:null,pstate:''});let AC=AC0();
+/* Trinnet "skriv koden" huskes i en time på enheden (ACK). Ellers skulle man bede om en ny kode, hvis siden blev hentet igen,
+   mens man fandt koden i sit mailprogram. Det sker tit på telefoner, og en ny kode gør den første ugyldig.
+   ACW: sekunder, der skal gå, før Supabase vil sende en ny kode til samme bruger. */
+const ACK='olrating-ac',ACW=60,MAILRE=/^[^@\s]+@[^@\s]+\.[^@\s]+$/,AC0=()=>({step:0,email:'',flow:'',sent:0,next:0,busy:false,prefs:null,pstate:''});let AC=AC0();
+try{const p=JSON.parse(LS.getItem(ACK)||'null'),n=Date.now();if(p&&typeof p.email==='string'&&MAILRE.test(p.email)&&(p.flow==='new'||p.flow==='login')&&p.sent<=n&&n-p.sent<36e5&&!isAcct())AC={...AC,step:1,email:p.email.slice(0,120),flow:p.flow,sent:+p.sent,next:+p.sent+ACW*1000};else if(p)LS.removeItem(ACK)}catch(e){}
+function acKeep(){try{if(AC.step)LS.setItem(ACK,JSON.stringify({email:AC.email,flow:AC.flow,sent:AC.sent}));else LS.removeItem(ACK)}catch(e){}}
 function setSess(r){sbSess=r;sbSess.expires_at=Date.now()/1000+(sbSess.expires_in||3600);LS.setItem(SBK,JSON.stringify(sbSess))}
-const acErr=e=>e&&e.status===429?'Der er sendt for mange mails lige nu. Prøv igen om lidt.':!e||!e.status||e.status>=500?'Der er ingen forbindelse lige nu. Prøv igen om lidt.':'Koden kunne ikke sendes. Tjek mailadressen.';
+/* Supabase sender højst én kode i minuttet til samme bruger og svarer ellers 429 med "…after 43 seconds". Så tæller knappen ned. */
+function acErr(e){const st=e&&e.status,m=st===429&&/after (\d+) second/.exec(String(e.message||''));
+  if(m){const n=+m[1]+1;AC.next=Date.now()+n*1000;acCount();return `Vent ${n} sek., før du beder om en ny kode.`}
+  return st===429?'Der er sendt for mange mails lige nu. Prøv igen om lidt.':!st?'Der er ingen forbindelse lige nu. Prøv igen om lidt.':st>=500?'Mailen kunne ikke sendes lige nu. Prøv igen om lidt.':'Koden kunne ikke sendes. Tjek mailadressen.'}
 async function acctSend(email){await sbAuth();
   try{await sbFetch('/auth/v1/user',{method:'PUT',body:{email}});AC.flow='new'}
   catch(e){if(![400,409,422].includes(e.status)||!/already|exists|registered/i.test(e.message))throw e;
     await sbFetch('/auth/v1/otp',{method:'POST',body:{email,create_user:false},anon:true});AC.flow='login'}
-  AC.step=1;AC.email=email}
-async function acctVerify(code){const old=myUid();let tk=null;
-  if(AC.flow==='login'){try{tk=await sbFetch('/rest/v1/rpc/konto_flyt_start',{method:'POST',body:{}})}catch(e){}}
+  AC.step=1;AC.email=email;AC.sent=Date.now();AC.next=AC.sent+ACW*1000;acKeep()}
+async function acctVerify(code){let old='',tk=null;
+  /* Flyttebeviset hentes som den anonyme bruger, før der logges ind. Login fornyes først: er det udløbet, mens man fandt koden, ville beviset blive afvist.
+     Det hentes også ved en ny konto. Der beholder enheden normalt sit bruger-id, og så bliver beviset ikke brugt. Men har enheden fået et nyt id,
+     siden koden blev sendt, giver koden den gamle bruger tilbage, og så skal det nye id's øl med over. */
+  try{await sbAuth();old=myUid();tk=await sbFetch('/rest/v1/rpc/konto_flyt_start',{method:'POST',body:{}})}
+  catch(e){if(!e||!e.status||e.status>=500||e.status===408||e.status===429)throw e}   /* intet net eller en serverfejl: stop her, så man ikke bliver logget ind uden at få enhedens øl med. Et klart nej (fx en database uden 003): log ind alligevel */
   const r=await sbFetch('/auth/v1/verify',{method:'POST',body:{type:AC.flow==='new'?'email_change':'email',email:AC.email,token:code},anon:true});
-  if(r&&r.access_token)setSess(r);else{if(sbSess)sbSess.expires_at=0;await sbAuth()}
+  if(r&&r.access_token)setSess(r);else await sbAuthNow()
   if(!isAcct())throw Object.assign(new Error('403 ikke bekræftet'),{status:403});
-  if(AC.flow==='login'&&old&&old!==myUid()&&typeof tk==='string'){try{await sbFetch('/rest/v1/rpc/konto_flyt_slut',{method:'POST',body:{t:tk}});['beers','reviews','tours','tast'].forEach(k=>(S[k]||[]).forEach(o=>{if(o.owner===old)o.owner=myUid()}))}catch(e){}}
-  AC=AC0();save()}
+  if(typeof tk==='string'&&old&&old!==myUid())S.flyt={t:tk,old,at:Date.now()};
+  delete S.lost;AC=AC0();acKeep();save();await acctMove().catch(()=>{})}
+/* Afleverer flyttebeviset, så databasen flytter enhedens øl og bedømmelser over på kontoen. Lykkes det ikke med det samme
+   (fx hvis nettet falder ud lige efter login), prøves der igen ved hver synkronisering, indtil beviset udløber efter 15 minutter. */
+async function acctMove(){const f=S.flyt;if(!f)return;if(!isAcct()||f.old===myUid()||Date.now()-f.at>14*6e4){delete S.flyt;return}
+  try{await sbFetch('/rest/v1/rpc/konto_flyt_slut',{method:'POST',body:{t:f.t}})}
+  catch(e){if(e&&e.status>=400&&e.status<500&&![401,408,429].includes(e.status))delete S.flyt;throw e}   /* et klart nej (brugt eller udløbet): giv op */
+  ['beers','reviews','tours','tast'].forEach(k=>(S[k]||[]).forEach(o=>{if(o.owner===f.old)o.owner=myUid()}));delete S.flyt}
 async function acctPrefs(){if(!isAcct())return;AC.pstate='load';try{await sbAuth();if(!isAcct()){AC=AC0();return}const r=await sbFetch('/rest/v1/mail_prefs?select=news,my_beer,friends,events&limit=1');AC.prefs=(r&&r[0])||{news:false,my_beer:false,friends:false,events:false};AC.pstate='ok'}catch(e){AC.prefs=null;AC.pstate=e&&(e.status===404||e.status===400)?'off':'err'}}
 async function acctSavePrefs(p){await sbFetch('/rest/v1/mail_prefs?on_conflict=user_id',{method:'POST',body:{news:!!p.news,my_beer:!!p.my_beer,friends:!!p.friends,events:!!p.events,name:(S.me||'').trim().slice(0,40),lang:S.lang,follows:p.friends?(S.follow||[]).slice(0,200):[],updated_at:new Date().toISOString()},headers:{Prefer:'resolution=merge-duplicates,return=minimal'}});AC.prefs=p}
 /* Navn, sprog og hvem man følger står også på kontoen, når mails er slået til. De sendes med igen, når de ændres. */
 function acctTouch(){if(isAcct()&&AC.prefs&&Object.values(AC.prefs).some(Boolean))acctSavePrefs(AC.prefs).catch(()=>{})}
-function acctLocalOut(){sbSess=null;LS.removeItem(SBK);AC=AC0();sbOk=false;sbSoon(100)}
-async function acctOut(){try{await sbFetch('/auth/v1/logout',{method:'POST',body:{}})}catch(e){}acctLocalOut()}
-async function acctDel(){await sbFetch('/rest/v1/rpc/konto_slet',{method:'POST',body:{}});acctLocalOut()}
+function acctLocalOut(){sbSess=null;LS.removeItem(SBK);AC=AC0();acKeep();delete S.flyt;delete S.lost;sbOk=false;sbSoon(100)}
+/* "Log ud" gælder kun denne enhed (scope=local). Uden scope logger Supabase alle enheder ud. "Log ud på alle enheder" (all) er til en mistet telefon:
+   den må ikke sige, at det lykkedes, hvis det ikke gjorde. Login fornyes først, for et udløbet login kan ikke logge ud. */
+async function acctOut(all){try{await sbAuth();if(isAcct())await sbFetch('/auth/v1/logout?scope='+(all?'global':'local'),{method:'POST',body:{}})}catch(e){if(all)throw e}acctLocalOut()}
+async function acctDel(){await sbAuth();if(!isAcct())throw Object.assign(new Error('401 ikke logget ind'),{status:401});await sbFetch('/rest/v1/rpc/konto_slet',{method:'POST',body:{}});acctLocalOut()}
+/* Nedtælling på "Send koden igen" */
+let acTick=0;
+function acCount(){clearInterval(acTick);const up=()=>{const b=$('acAgain'),w=$('acWait');if(!b||!w){clearInterval(acTick);return}const n=Math.ceil((AC.next-Date.now())/1000);b.disabled=n>0;w.hidden=n<=0;if(n>0)$('acWaitN').textContent=n;else clearInterval(acTick)};up();acTick=setInterval(up,1000)}
 /* Personlige ting, der følger kontoen: navn, ønskeliste og hvem man følger. De ligger i én række pr. konto (konto_data),
    som kun kontoen selv kan læse. Genstand-tælleren bliver på enheden. Hver gemning får et mærke (e), så en enhed kan se,
    om en anden enhed har gemt siden sidst. Har begge ændret noget, lægges listerne sammen. */
@@ -738,12 +770,14 @@ function acctBox(){if(!kontoOn())return '';
   if(isAcct()){if(!AC.pstate||AC.pstate==='err'&&!acctBox.retry){acctBox.retry=AC.pstate==='err';acctPrefs().then(()=>{if(location.hash==='#profil')softRoute()})}
    return `<div class="box" id="acctBox" style="margin-top:24px"><h3>Konto</h3><p style="margin:8px 0 0">Logget ind som <b>${esc(sbSess.user.email)}</b></p>
     <h4 style="margin:18px 0 8px;font-size:17px">Mails fra ølrating</h4>${AC.pstate==='ok'?`<div class="mpl">${MP.map(([k,l])=>`<label class="ck" for="mp_${k}"><input type="checkbox" id="mp_${k}" data-mp="${k}"${AC.prefs[k]?' checked':''}>${l}</label>`).join('')}</div><p class="meta" style="margin:10px 0 0;font-size:14px">Du kan altid slå dem fra igen her eller med linket nederst i hver mail.</p>`:AC.pstate==='off'?'<p class="meta" style="margin:0">Mails er ikke slået til på siden endnu.</p>':AC.pstate==='err'?'<p class="meta" style="margin:0">Dine valg kunne ikke hentes. Prøv igen om lidt.</p>':'<p class="meta" style="margin:0">Henter dine valg…</p>'}
-    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><button type="button" class="ghost" id="acOut">Log ud</button><button type="button" class="ghost" id="acDel">Slet min konto</button></div></div>`}
-  return `<div class="box" id="acctBox" style="margin-top:24px"><h3>Konto</h3><p class="meta" style="margin:8px 0 14px">Med en konto følger dine øl, dine bedømmelser, din ønskeliste og dem, du følger, med, når du skifter telefon. Du kan også få en mail, når der sker noget. Det er frivilligt, og siden virker også uden.</p>
-   ${AC.step?`<p style="margin:0 0 10px">Vi har sendt en kode til <b>${esc(AC.email)}</b>. Skriv den her:</p><form id="acctCode" class="acf"><label for="acCode" class="sr">Koden fra mailen</label><input id="acCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6 tal"><button class="btn">Bekræft</button></form>
-    <p class="meta" style="margin:12px 0 0;font-size:14px">Koden gælder i en time. Kig også i spam. <button type="button" class="lnk" id="acAgain">Send koden igen</button> eller <button type="button" class="lnk" id="acBack">brug en anden mail</button></p>`
-   :`<form id="acctForm" class="acf"><label for="acMail" class="sr">Din mail</label><input id="acMail" type="email" required autocomplete="email" maxlength="120" placeholder="Din mail"><button class="btn">Send kode</button></form>
-    <p class="meta" style="margin:12px 0 0;font-size:14px">Vi sender en kode på 6 tal til din mail. Du skal ikke lave en adgangskode. Har du en konto i forvejen, logger du ind på samme måde.</p>`}</div>`}
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><button type="button" class="ghost" id="acOut">Log ud</button><button type="button" class="ghost" id="acDel">Slet min konto</button></div>
+    <p class="meta" style="margin:12px 0 0;font-size:14px">Log ud gælder kun denne enhed. Har du mistet en telefon? <button type="button" class="lnk" id="acOutAll">Log ud på alle enheder</button></p></div>`}
+  return `<div class="box" id="acctBox" style="margin-top:24px"><h3>Konto</h3>${S.lost?`<p class="fnote" id="acLost" style="margin:10px 0 0">Du er blevet logget ud af <b>${esc(S.lost)}</b> på denne enhed. Log ind igen for at rette dine øl og bedømmelser herfra. <button type="button" class="lnk" id="acLostX">Skjul</button></p>`:''}<p class="meta" style="margin:8px 0 14px">Med en konto følger dine øl, dine bedømmelser, din ønskeliste og dem, du følger, med, når du skifter telefon. Du kan også få en mail, når der sker noget. Det er frivilligt, og siden virker også uden.</p>
+   ${AC.step?`<p style="margin:0 0 10px">Vi har sendt en kode til <b>${esc(AC.email)}</b>. Skriv den her:</p><form id="acctCode" class="acf" novalidate><label for="acCode" class="sr">Koden fra mailen</label><input id="acCode" inputmode="numeric" autocomplete="one-time-code" maxlength="20" placeholder="Koden fra mailen"><button class="btn">Bekræft</button></form>
+    <p class="meta" style="margin:12px 0 0;font-size:14px">Koden gælder i en time. Kig også i spam. <button type="button" class="lnk" id="acAgain">Send koden igen</button> eller <button type="button" class="lnk" id="acBack">brug en anden mail</button></p>
+    <p class="meta" id="acWait" style="margin:6px 0 0;font-size:14px" hidden>Du kan bede om en ny kode om <span id="acWaitN" data-notr>${ACW}</span> sekunder.</p>`
+   :`<form id="acctForm" class="acf"><label for="acMail" class="sr">Din mail</label><input id="acMail" type="email" required autocomplete="email" maxlength="120" placeholder="Din mail" value="${esc(S.lost||'')}"><button class="btn">Send kode</button></form>
+    <p class="meta" style="margin:12px 0 0;font-size:14px">Vi sender en kode til din mail. Du skal ikke lave en adgangskode. Har du en konto i forvejen, logger du ind på samme måde.</p>`}</div>`}
 /* oid: øllens eller bedømmelsens id. Det kommer med i filnavnet, så to ting med samme billede aldrig deler én fil i lageret (ellers kunne sletning af den ene fjerne billedet fra den anden). */
 async function sbImg(v,oid){if(!v)return v;let blob=null,k;
   if(v.startsWith('idb:')){k=v.slice(4);try{blob=asBlob(await idbDo('readonly',st=>st.get(k)))}catch(e){}}
@@ -820,7 +854,7 @@ let softR=false;function softRoute(){const y=scrollY,a=document.activeElement,f=
   /* Fokus bliver, hvor det var, så man ikke mister sin plads med tastaturet: efter id, ellers efter knappens første data-felt */
   if(f)$(f)?.focus({preventScroll:true});else if(d)try{document.querySelector(`[data-${d[0].replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}="${CSS.escape(d[1])}"]`)?.focus({preventScroll:true})}catch(e){}}
 async function sbRun(){if(!navigator.onLine){sbOk=false;return}sbBusy=true;const snap=()=>JSON.stringify([S.beers,S.reviews,S.tours,S.tast,S.me,S.wish,S.follow]),before=snap();
-  try{await sbAuth();await sbPush();await sbPull();await sbTours();await sbTast();await sbVotes();await sbKonto();sbOk=true;sb401=0}catch(e){sbOk=false;console.warn('Synk fejlede',e);if(e&&e.status===401&&sbSess){sbSess.expires_at=0;if(++sb401<3)sbSoon(1500)}}   /* 401: login er udløbet hos Supabase (fx hvis enhedens ur går forkert). Forny det med det samme */
+  try{await sbAuth();if(S.flyt)await acctMove().catch(()=>{});await sbPush();await sbPull();await sbTours();await sbTast();await sbVotes();await sbKonto();sbOk=true;sb401=0}catch(e){sbOk=false;console.warn('Synk fejlede',e);if(e&&e.status===401&&sbSess){sbSess.expires_at=0;if(++sb401<3)sbSoon(1500)}}   /* 401: login er udløbet hos Supabase (fx hvis enhedens ur går forkert). Forny det med det samme */
   finally{sbBusy=false;try{LS.setItem(KEY,JSON.stringify(S))}catch(e){}rvDot();if(snap()!==before){syncApp();if(sbFull&&location.hash==='#smagning-'+sbFull){sbFull='';route();return}sbFull='';const a=document.activeElement,open=document.querySelector('.lbox:not([hidden]),#scan:not([hidden])');const typing=a&&/INPUT|TEXTAREA/.test(a.tagName)&&a.value!=='';if(!dirty&&!open&&!typing)softRoute()}
    document.querySelectorAll('.sbst').forEach(el=>el.innerHTML=sbStatus());const ns=document.getElementById('notShared'),nb=ns&&S.beers.find(x=>x.id===ns.dataset.id);if(ns&&(!nb||S.sh[nb.id]===hsh(nb)))ns.remove();if(Object.keys(S.gone).length)sbSoon(9500)}}
 const sbWait=()=>[...S.beers,...S.reviews].filter(o=>mineObj(o)&&S.sh[o.id]!==hsh(o)).length;
@@ -1175,7 +1209,7 @@ function beerView(id){const b=enrich().find(x=>x.id===id);if(!b)return `<section
    </div>
    ${b.desc?`<p style="margin:0 0 20px;font-size:17px">${esc(b.desc)}</p>`:''}
    <div class="scorebox"><div class="ring" style="--to:${(b.avg/5*100).toFixed(1)}"><div><b id="bigScore">0,0</b><small style="opacity:.7">af 5</small></div></div><div><div style="font-weight:700;margin-bottom:6px">${Rr.length} ${Rr.length===1?'bedømmelse':'bedømmelser'}${Rr.length?' · '+againPct(b)+'% vil købe igen':''}</div>${minibars(b)}</div></div>
-   <p class="meta" style="margin-top:14px;display:flex;align-items:center;gap:8px">${avatar(b.addedBy)} Tilføjet af <b>${esc(b.addedBy)}</b> den ${dk(b.date)}</p>${mineObj(b)&&S.sh[b.id]!==hsh(b)?`<p class="meta" id="notShared" data-id="${esc(b.id)}" style="margin-top:6px">Øllen er kun på denne enhed endnu. Den bliver delt med de andre, så snart det lykkes.</p>`:''}
+   <p class="meta" style="margin-top:14px;display:flex;align-items:center;gap:8px">${avatar(b.addedBy)} Tilføjet af <b>${esc(b.addedBy)}</b> den ${dk(b.date)}</p>${mineObj(b)&&S.sh[b.id]!==hsh(b)?`<p class="meta" id="notShared" data-id="${esc(b.id)}" style="margin-top:6px">Øllen er kun på denne enhed endnu. Den bliver delt med de andre, så snart det lykkes.</p>`:''}${kontoOn()&&S.me&&!mineObj(b)&&b.addedBy.toLowerCase()===S.me.trim().toLowerCase()?`<p class="meta" id="otherDev" style="margin-top:6px">${isAcct()?'Har du selv tilføjet den fra en anden enhed? Log ind dér med samme mail, så kan du rette den herfra.':'Har du selv tilføjet den fra en anden enhed? <a href="#profil">Log ind</a> med samme mail på begge enheder, så kan du rette den herfra.'}</p>`:''}
    <div class="acts"><a class="btn" href="#rate">Bedøm den</a><button type="button" class="wish" id="wishBtn" data-id="${esc(b.id)}" aria-pressed="${S.wish.includes(b.id)}">${S.wish.includes(b.id)?'På din ønskeliste':'Vil smage'}</button>${(g=>g>0?`<button type="button" class="ghost" data-unit="${g}" data-uname="${esc(b.name)}" title="Læg en genstand til tælleren">+ Genstand</button>`:'')(gOf(clOf(b.size)||33,isAf(b)?b.abv||0:b.abv||4.6))}</div>
    <div class="acts sm"><button type="button" class="ghost" id="shareBtn" data-id="${esc(b.id)}">Del</button><button type="button" class="ghost" id="cardBtn" data-id="${esc(b.id)}">Del som billede</button><button type="button" class="ghost" id="cmpBtn" data-id="${esc(b.id)}">Sammenlign</button>${S.me&&b.addedBy.toLowerCase()===S.me.toLowerCase()&&mineObj(b)?`<button type="button" class="ghost" id="editBeer" data-id="${esc(b.id)}">Ret oplysninger</button>`:''}${mineObj(b)?`<button type="button" class="ghost" id="delBeer" data-id="${esc(b.id)}">Slet øl</button>`:`<a class="btn ghost" id="reportBtn" href="${esc(repHref('en øl',b.id,b.id))}">Anmeld</a>`}</div></div></div></div></div>
   <section class="band"><div class="wrap cols">
@@ -1705,7 +1739,7 @@ function route(){EC=null;dirty=false;const h=location.hash.slice(1);let v;
   $('nav').classList.remove('open');$('menuBtn').setAttribute('aria-expanded','false');{const nm=document.querySelector('.navmore');nm.classList.remove('open');$('navMore').setAttribute('aria-expanded','false');nm.classList.toggle('cur',!!nm.querySelector('[aria-current=page]'))}
   if(!h||h==='alle'){GI=galItems();renderGrid()}
   const bs=$('bigScore');if(bs){const b=enrich().find(x=>x.id===h.slice(5));if(softR)bs.textContent=fmt(b.avg);else countUp(bs,b.avg)}
-  wireDrops();rvDot();{const sc=$('swc');if(sc)swipeWire(sc)}
+  wireDrops();rvDot();acCount();{const sc=$('swc');if(sc)swipeWire(sc)}
   const qb=$('tourQR');if(qb)showQR(qb,qb.dataset.link);
   const pd=document.querySelector('.podium .win');if(pd&&!softR)setTimeout(()=>{if(pd.isConnected)burstAt(pd)},(+pd.parentElement.dataset.n-1)*550+500);
   if(h==='alle')requestAnimationFrame(()=>requestAnimationFrame(()=>$('alle')?.scrollIntoView()));else scrollTo({top:0,behavior:'instant'});
@@ -1757,12 +1791,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t
   else if(t.id==='swYes'||t.id==='swNo'||t.id==='swSkip'){swAct($('swc')?.dataset.id,t.id==='swYes'?1:t.id==='swNo'?-1:0)}
   else if(t.id==='swUndo')swUndo();
   else if(t.id==='swAgain'){S.rvs=[];save();softRoute()}
-  else if(t.id==='acAgain'){if(AC.busy)return;AC.busy=true;acctSend(AC.email).then(()=>toast('Koden er sendt igen')).catch(e=>toast(acErr(e))).finally(()=>{AC.busy=false})}
-  else if(t.id==='acBack'){AC=AC0();dirty=false;softRoute()}
+  else if(t.id==='acAgain'){if(AC.busy||Date.now()<AC.next)return;AC.busy=true;acctSend(AC.email).then(()=>{toast('Koden er sendt igen');acCount()}).catch(e=>toast(acErr(e))).finally(()=>{AC.busy=false})}
+  else if(t.id==='acBack'){AC=AC0();acKeep();dirty=false;softRoute()}
+  else if(t.id==='acLostX'){delete S.lost;save();softRoute()}
   else if(t.id==='unsubGo'){const u=t.dataset.u;t.disabled=true;
     sbFetch('/rest/v1/rpc/mail_afmeld',{method:'POST',body:{u},anon:true}).then(r=>{UNS[u]=r===true;const bx=$('unsubBox');if(bx&&location.hash==='#afmeld-'+u)bx.innerHTML=unsubMsg(UNS[u]);if(r===true){AC.prefs=null;AC.pstate=''}})
      .catch(()=>{t.disabled=false;toast('Det lykkedes ikke lige nu. Prøv igen om lidt.')})}
-  else if(t.id==='acOut'){acctOut().then(()=>{toast('Du er logget ud');route()})}
+  else if(t.id==='acOut'||t.id==='acOutAll'){const all=t.id==='acOutAll';t.disabled=true;acctOut(all).then(()=>{toast(all?'Du er logget ud på alle enheder':'Du er logget ud');route()}).catch(()=>{t.disabled=false;toast('Det lykkedes ikke lige nu. Prøv igen om lidt.')})}
   else if(t.id==='acDel'){if(confirm('Slet din konto? Dit login og dine mailvalg bliver slettet. Dine øl og bedømmelser bliver stående, medmindre du sletter dem først.'))acctDel().then(()=>{toast('Din konto er slettet');route()}).catch(()=>toast('Kontoen kunne ikke slettes. Prøv igen.'))}
   else if(t.id==='moreRev'){profileView.lim=(profileView.lim||15)+30;softRoute()}
   else if(t.id==='topCard')shareTop(topView.t||0);else if(t.id==='yearCard')shareYear(t.dataset.y)
@@ -1837,9 +1872,9 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.
   onSubmit(f).catch(err=>console.warn('Gem fejlede',err)).finally(()=>{if(saveN!==n0)setTimeout(()=>{delete f.dataset.busy},1500);else delete f.dataset.busy})});
 async function onSubmit(f){
   if(f.id==='meForm'){S.me=$('meName').value.trim().slice(0,30);save();acctTouch();toast(S.me?`Hej ${S.me}`:'Navn fjernet');route();return}
-  if(f.id==='acctForm'){const m=$('acMail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)||AC.busy)return;AC.busy=true;f.querySelector('button').disabled=true;
-    try{await acctSend(m);dirty=false;toast('Koden er sendt. Tjek din mail.');softRoute();$('acCode')?.focus()}catch(e){toast(acErr(e));f.querySelector('button').disabled=false}AC.busy=false;return}
-  if(f.id==='acctCode'){const c=$('acCode').value.replace(/\D/g,'');if(c.length!==6)return toast('Koden er på 6 tal');if(AC.busy)return;AC.busy=true;f.querySelector('button').disabled=true;
+  if(f.id==='acctForm'){const m=$('acMail').value.trim().toLowerCase();if(!MAILRE.test(m)||AC.busy)return;AC.busy=true;f.querySelector('button').disabled=true;
+    try{await acctSend(m);dirty=false;toast('Koden er sendt. Tjek din mail.');softRoute();$('acCode')?.focus()}catch(e){toast(acErr(e));if(f.isConnected)f.querySelector('button').disabled=false}AC.busy=false;return}
+  if(f.id==='acctCode'){const c=$('acCode').value.replace(/\D/g,'');if(c.length<6||c.length>10)return toast('Skriv hele koden fra mailen');if(AC.busy)return;AC.busy=true;f.querySelector('button').disabled=true;   /* Supabase kan sættes til koder på 6 til 10 tal */
     try{await acctVerify(c);dirty=false;toast('Du er logget ind');route();sbSoon(200)}catch(e){AC.busy=false;toast(e&&e.status===429?'Du har prøvet for mange gange. Vent lidt, og prøv igen.':!e||!e.status||e.status>=500?'Der er ingen forbindelse lige nu. Prøv igen om lidt.':'Koden passer ikke, eller den er udløbet. Prøv igen.');if(f.isConnected)f.querySelector('button').disabled=false}return}
   if(f.id==='tcodeForm'){const c=$('sgCode').value.trim();if(!/^[a-z0-9]{6,40}$/i.test(c))return toast('Koden ser ikke rigtig ud');tastMiss.delete(c);location.hash='smagning-'+c;return}
   if(f.id==='tastForm'){const nm=(S.me||$('sgHost')?.value||'').trim().slice(0,40),beers=$('sgBeers').value.split('\n').map(x=>x.trim().slice(0,60)).filter(Boolean).slice(0,12);if(!nm)return toast('Skriv dit navn');if(beers.length<2)return toast('Skriv mindst to øl, én pr. linje');S.me=nm;const t={id:uid(),name:$('sgName').value.trim().slice(0,80)||'Smagning',host:nm,blind:$('sgBlind').checked,revealed:false,beers,votes:{}};S.tast.push(t);save();location.hash='smagning-'+t.id;toast('Smagningen er oprettet. Inviter de andre!');return}
@@ -1870,7 +1905,7 @@ async function onSubmit(f){
 applyMode();applyLook();applySeason();
 (async()=>{try{navigator.storage?.persist?.()}catch(e){}await loadImgs();await migrateImgs();takePending();await langBoot();route();loadDone();if(window.__noLS)setTimeout(()=>toast('Din browser lader ikke siden gemme noget. Det, du laver, forsvinder, når du lukker siden.'),800);syncApp();sbSync();sbVisit();if(kontoOn()&&isAcct())acctPrefs()})();
 setInterval(()=>{if(!document.hidden)sbSync()},30000);setInterval(()=>{if(!document.hidden&&/^#(smagning|byttur)-/.test(location.hash))sbSync()},6000);addEventListener('online',()=>sbSync());
-document.addEventListener('input',()=>{dirty=true},true);
+document.addEventListener('input',e=>{dirty=true;if(e.target.id==='acCode'){const v=e.target.value.replace(/\D/g,'').slice(0,10);if(v!==e.target.value)e.target.value=v}},true);
 document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-star]'),r=b?.closest('.rate');if(!r||e.altKey||e.ctrlKey||e.metaKey)return;const k=e.key,i=+b.dataset.star;
   const n=k==='ArrowRight'||k==='ArrowUp'?Math.min(5,i+1):k==='ArrowLeft'||k==='ArrowDown'?Math.max(1,i-1):k==='Home'?1:k==='End'?5:0;
   if(!n)return;e.preventDefault();e.stopPropagation();dirty=true;rateSet(r,n,true);r.querySelector(`[data-star="${n}"]`)?.focus()});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('form'))dirty=true},true);

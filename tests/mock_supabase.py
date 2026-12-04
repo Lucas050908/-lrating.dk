@@ -16,12 +16,28 @@ class Mock:
         # endless: en tabel, hvor hver side er fuld. auth_fail: fornyelse af login svarer med denne fejlkode (fx 503)
         s.img_fail=0; s.row_fail={}; s.max_rows=1000; s.endless=''; s.auth_fail=0
         s.exp=3600; s.rotate=False   # exp: sekunder et login gælder. rotate: som hos Supabase kan et refresh-token kun bruges én gang
+        # Et login (session) har et nummer. Log ud gør det ugyldigt: fornyelse afvises, men et adgangstoken virker til det udløber, som hos Supabase.
+        s.sid={}; s.dead=set(); s.tokn={}
+        # code_new/code_login: koderne i mailene. freq: sekunder mellem to mails til samme bruger (0 = ingen grænse). sent: hvornår der sidst blev sendt.
+        # flyt_fail: fejlkoder, de næste kald af konto_flyt_slut svarer med (fx [503])
+        s.code_new='123456'; s.code_login='654321'; s.freq=0; s.sent={}; s.flyt_fail=[]
+        s.strict=False; s.tok_end={}   # strict: et adgangstoken holder op med at virke efter exp sekunder, som hos Supabase (ellers virker det altid)
     def user(s,uid):
         u=s.users.get(uid,{}); return {'id':uid,'is_anonymous':not u.get('email'),**({'email':u['email']} if u.get('email') else {})}
     def sess(s,uid,n):
         return {'access_token':f'tok{n}','refresh_token':f'ref{n}','expires_in':s.exp,'token_type':'bearer','user':s.user(uid)}
-    def new_sess(s,uid):
-        s.n+=1; se=s.sess(uid,s.n); s.tok[se['access_token']]=uid; s.ref[se['refresh_token']]=(uid,s.n); return se
+    def new_sess(s,uid,sid=None):
+        s.n+=1; se=s.sess(uid,s.n); s.tok[se['access_token']]=uid; s.tokn[se['access_token']]=s.n; s.ref[se['refresh_token']]=(uid,s.n); s.sid[s.n]=sid or s.n; s.life(se['access_token']); return se
+    def life(s,tok):
+        import time
+        if s.strict: s.tok_end[tok]=time.time()+s.exp
+        else: s.tok_end.pop(tok,None)
+    def too_soon(s,key):
+        """Som Supabase: højst én mail pr. freq sekunder til samme bruger. Giver svaret, hvis der skal ventes, ellers None."""
+        import time
+        left=s.freq-(time.time()-s.sent.get(key,0))
+        if s.freq and left>0: return {'code':429,'error_code':'over_email_send_rate_limit','msg':f'For security purposes, you can only request this after {int(left)} seconds.'}
+        s.sent[key]=time.time(); return None
     def handle(s,route,req):
         u=urlparse(req.url); path=u.path; q={k:v[0] for k,v in parse_qs(u.query).items()}; m=req.method
         def out(code,body=None,ct='application/json',raw=None):
@@ -32,42 +48,59 @@ class Mock:
         if req.headers.get('apikey')!=KEY and not path.startswith('/storage/v1/object/public/'): return out(401,{'message':'No API key'})
         bearer=(req.headers.get('authorization') or '').replace('Bearer ','')
         uid=s.tok.get(bearer)
+        if bearer in s.tok_end:
+            import time
+            if time.time()>s.tok_end[bearer]:
+                if path.startswith('/rest/') or path.startswith('/auth/v1/user') or path.startswith('/auth/v1/logout'): return out(401,{'code':'PGRST301','message':'JWT expired'})
+                uid=None
         body=None
         if m in('POST','PATCH','PUT') and not path.startswith('/storage'):
             try: body=json.loads(req.post_data or '{}')
             except Exception: body={}
         if path=='/auth/v1/signup':
-            s.n+=1; uid=f'00000000-0000-4000-8000-{s.n:012d}'; s.users[uid]={'email':None,'pending':None}; se=s.sess(uid,s.n); s.tok[se['access_token']]=uid; s.ref[se['refresh_token']]=(uid,s.n); return out(200,se)
+            uid=f'00000000-0000-4000-8000-{s.n+1:012d}'; s.users[uid]={'email':None,'pending':None}; return out(200,s.new_sess(uid))
         if path=='/auth/v1/token':
             if s.auth_fail: return out(s.auth_fail,{'message':'midlertidig fejl i testen'})
             r=s.ref.get(body.get('refresh_token'))
-            if not r or r[0] not in s.users: return out(400,{'error':'invalid_grant'})
-            if s.rotate: s.ref.pop(body.get('refresh_token')); return out(200,s.new_sess(r[0]))
-            se=s.sess(*r); s.tok[se['access_token']]=r[0]; return out(200,se)   # et fornyet login er altid gyldigt
+            if not r or r[0] not in s.users: return out(400,{'code':400,'error_code':'refresh_token_not_found','msg':'Invalid Refresh Token: Refresh Token Not Found'})
+            if s.sid.get(r[1]) in s.dead: return out(400,{'code':400,'error_code':'session_not_found','msg':'Invalid Refresh Token: No Valid Session Found'})   # logget ud
+            if s.rotate: s.ref.pop(body.get('refresh_token')); return out(200,s.new_sess(r[0],s.sid.get(r[1])))
+            se=s.sess(*r); s.tok[se['access_token']]=r[0]; s.tokn[se['access_token']]=r[1]; s.life(se['access_token']); return out(200,se)   # et fornyet login er altid gyldigt
         # --- konto: mail på den anonyme bruger, login med kode, log ud
         if path=='/auth/v1/user' and m=='PUT':
             if not uid: return out(401,{'msg':'no session'})
             em=(body.get('email') or '').lower()
+            if s.sid.get(s.tokn.get(bearer)) in s.dead: return out(403,{'code':403,'error_code':'session_not_found','msg':'Session from session_id claim in JWT does not exist'})
             if s.mail_limit: return out(429,{'code':429,'error_code':'over_email_send_rate_limit','msg':'email rate limit exceeded'})
             if em in s.emails and s.emails[em]!=uid: return out(422,{'code':422,'error_code':'email_exists','msg':'A user with this email address has already been registered'})
-            s.users[uid]['pending']=em; s.mails.append((em,'email_change','123456')); return out(200,s.user(uid))
+            w=s.too_soon(uid)
+            if w: return out(429,w)
+            s.users[uid]['pending']=em; s.mails.append((em,'email_change',s.code_new)); return out(200,s.user(uid))
         if path=='/auth/v1/otp' and m=='POST':
             em=(body.get('email') or '').lower()
             if s.mail_limit: return out(429,{'code':429,'error_code':'over_email_send_rate_limit','msg':'email rate limit exceeded'})
             if em not in s.emails: return out(422,{'code':422,'error_code':'otp_disabled','msg':'Signups not allowed for otp'})
-            s.mails.append((em,'magiclink','654321')); return out(200,{})
+            w=s.too_soon(s.emails[em])
+            if w: return out(429,w)
+            s.mails.append((em,'magiclink',s.code_login)); return out(200,{})
         if path=='/auth/v1/verify' and m=='POST':
             em=(body.get('email') or '').lower(); bad=lambda: out(403,{'code':403,'error_code':'otp_expired','msg':'Token has expired or is invalid'})
             if body.get('type')=='email_change':
                 u=[k for k,v in s.users.items() if v.get('pending')==em]
-                if not u or body.get('token')!='123456': return bad()
+                if not u or body.get('token')!=s.code_new: return bad()
                 s.users[u[0]].update(email=em,pending=None); s.emails[em]=u[0]; return out(200,s.new_sess(u[0]))
             if body.get('type')=='email':
-                if em not in s.emails or body.get('token')!='654321': return bad()
+                if em not in s.emails or body.get('token')!=s.code_login: return bad()
                 return out(200,s.new_sess(s.emails[em]))
             return bad()
-        if path=='/auth/v1/logout' and m=='POST':
-            s.tok.pop(bearer,None); return out(204)
+        if path=='/auth/v1/logout' and m=='POST':   # uden scope logger Supabase ALLE brugerens enheder ud (global). local: kun denne. others: alle andre
+            sc=q.get('scope','global'); me=s.sid.get(s.tokn.get(bearer))
+            if not uid or me in s.dead: return out(403,{'code':403,'error_code':'session_not_found','msg':'Session from session_id claim in JWT does not exist'})
+            if sc not in('global','local','others'): return out(400,{'code':400,'error_code':'validation_failed','msg':'Unsupported logout scope'})
+            for n,(u,_) in [(v[1],v) for v in s.ref.values()]:
+                if u==uid and (sc=='global' or (sc=='local' and s.sid.get(n)==me) or (sc=='others' and s.sid.get(n)!=me)): s.dead.add(s.sid.get(n))
+            if sc!='others': s.dead.add(me)
+            return out(204)
         mr=re.match(r'^/rest/v1/rpc/(\w+)$',path)
         if mr:
             fn=mr.group(1); anon=bool(uid) and not s.users.get(uid,{}).get('email')
@@ -86,6 +119,7 @@ class Mock:
                 if not anon: return out(400,{'message':'kun anonyme brugere'})
                 t=f'00000000-0000-4000-9000-{len(s.flyt)+1:012d}'; s.flyt[t]=uid; return out(200,t)
             if fn=='konto_flyt_slut':
+                if s.flyt_fail: return out(s.flyt_fail.pop(0),{'message':'midlertidig fejl i testen'})
                 f=s.flyt.pop(body.get('t'),None)
                 if anon or not f: return out(400,{'message':'ukendt eller udløbet'})
                 n=0

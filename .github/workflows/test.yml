@@ -71,6 +71,39 @@ jobs:
       - name: Kontrast i alle 30 kombinationer
         if: always()
         run: BROWSER=${{ matrix.browser }} python3 tests/kontrast.py
+  login:
+    name: Supabases egen motor (lokal kopi med login og mails, rører ikke den rigtige database)
+    runs-on: ubuntu-latest
+    # Starter en lokal Supabase (den rigtige login-motor, PostgREST, Postgres og billedlager) med alle filerne i supabase/ lagt ind.
+    # Her prøves login med kode på mail og hele delingen mellem enheder ved hver ændring. Den rigtige database bliver ikke rørt.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Start en lokal Supabase og læg databasen ind
+        id: sb
+        run: sh tests/lokal-supabase.sh
+      - name: Start siden
+        run: python3 -m http.server 8811 >/dev/null 2>&1 &
+      - name: Login med kode på mail, fra første enhed til slet konto
+        run: |
+          set -a; . /tmp/sb.env; set +a
+          python3 tests/e2e_konto.py
+      - name: Deling mellem to enheder, billeder, byttur, smagning og sletning
+        if: ${{ !cancelled() && steps.sb.outcome == 'success' }}
+        run: |
+          set -a; . /tmp/sb.env; set +a
+          E2E_LOCAL=1 python3 tests/e2e_supabase.py
+      - name: Log fra login-motoren (kun hvis noget fejlede)
+        if: ${{ failure() && steps.sb.outcome == 'success' }}
+        run: |
+          docker ps --format '{{.Names}}  {{.Status}}'
+          docker logs supabase_auth_olrating-test 2>&1 | tail -n 150
   database:
     name: Den rigtige database
     runs-on: ubuntu-latest
