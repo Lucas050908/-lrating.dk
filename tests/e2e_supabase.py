@@ -146,6 +146,12 @@ try:
     c,t=api('/rest/v1/rpc/besoeg_tal',method='POST',body={}); print('STATUS supabase/005 (besøgstæller):',('kørt, %s besøg i alt'%(t.get('total') if isinstance(t,dict) else '?')) if c==200 else 'IKKE kørt endnu (svar %s)'%c)
     c,t=api('/rest/v1/rpc/graenser',method='POST',body={}); print('STATUS supabase/006 (grænser mod spam):',('kørt, øl højst %s i timen'%(t.get('beers',{}).get('time') if isinstance(t,dict) else '?')) if c==200 else 'IKKE kørt endnu (svar %s)'%c)
     c,_=api('/functions/v1/mails',raw=True); print('STATUS funktionen mails:','oprettet' if c==200 else 'oprettet, men "Verify JWT" er slået til' if c==401 else 'IKKE oprettet endnu (svar %s)'%c)
+    # Login med kode på mail: det, der kan ses udefra, af indstillingerne i Supabase (docs/KONTO.md, trin 1). Mailskabelonerne og afsenderen kan ikke ses herfra.
+    c,st=api('/auth/v1/settings'); ex=(st.get('external') or {}) if isinstance(st,dict) else {}
+    if c==200 and isinstance(st,dict):
+        print('STATUS login: anonyme brugere',('OK' if ex.get('anonymous_users') else 'MANGLER (Allow anonymous sign-ins)'),'· login med mail',('OK' if ex.get('email') else 'MANGLER (Email under Sign In / Providers)'),
+              '· mailen skal bekræftes',('OK' if st.get('mailer_autoconfirm') is False else 'MANGLER (Confirm email skal være slået til, ellers kan alle tage en hvilken som helst mailadresse)'),'· nye brugere',('OK' if not st.get('disable_signup') else 'MANGLER (Allow new users to sign up)'))
+    else: print('STATUS login: indstillingerne kunne ikke læses (svar %s)'%c)
 except Exception as e: print('STATUS konto og mails: kunne ikke læses',e)
 print('ALT OK' if all(R.values()) else f'{list(R.values()).count(False)} FEJL af {len(R)}')
 sys.exit(0 if all(R.values()) else 1)

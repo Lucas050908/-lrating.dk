@@ -175,6 +175,8 @@ with sync_playwright() as p:
     # --- konto: login med kode på mail, samme konto på to enheder, mailvalg, log ud og slet
     kb=lambda i,n:{"beers":[{"id":i,"name":n,"brewery":"Testbryg","style":"Pilsner","abv":5,"size":"33 cl flaske","date":"2026-11-20","addedBy":"Lucas","img":""}],"reviews":[],"me":"Lucas"}
     sb=lambda pg:json.loads(pg.evaluate("localStorage.getItem('olrating-sb')"))
+    def expire(pg,h='#profil',wait=3000):   # enhedens login er udløbet og skal fornyes ved næste synkronisering. Lageret rettes fra robots.txt, hvor sidens kode ikke kører
+        pg.goto(URL+'robots.txt'); pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('olrating-sb'));s.expires_at=1;localStorage.setItem('olrating-sb',JSON.stringify(s))})()"); pg.goto(URL+h); pg.wait_for_timeout(wait)
     K1=ctx('Lucas',(390,844),{**kb('uk1','Kontoøl et'),'wish':['uk1'],'follow':['Sofie']},quiet=True); K1.goto(URL+'#profil'); K1.wait_for_timeout(3000)
     check('konto: skjult, indtil den er slået til',K1.query_selector('#acctBox') is None)
     K1.goto(URL+'#konto-test'); K1.wait_for_timeout(900); uid1=sb(K1)['user']['id']
@@ -182,22 +184,33 @@ with sync_playwright() as p:
     try: K1.wait_for_selector('#acCode',timeout=8000)
     except Exception: pass
     check('konto: en kode sendes til mailen',M.mails[-1:]==[('lucas@example.dk','email_change','123456')] and K1.query_selector('#acCode') is not None,M.mails[-1:])
+    cd=(K1.is_disabled('#acAgain'),K1.is_visible('#acWait'),K1.inner_text('#acWaitN')); nm=len(M.mails)
+    check('konto: Send koden igen kan først bruges efter et minut, og der tælles ned',cd[0] and cd[1] and cd[2].isdigit() and 50<=int(cd[2])<=60,cd)
+    K1.reload(); K1.wait_for_timeout(1500)   # på en telefon bliver siden tit hentet igen, mens man finder koden i sit mailprogram
+    check('konto: kode-trinnet huskes, når siden bliver hentet igen (ingen ny mail)',K1.query_selector('#acCode') is not None and 'lucas@example.dk' in K1.inner_text('#acctBox') and len(M.mails)==nm and K1.is_disabled('#acAgain'),K1.inner_text('#acctBox')[:160])
+    K1.goto(URL+'robots.txt'); K1.evaluate("(()=>{const a=JSON.parse(localStorage.getItem('olrating-ac'));a.sent=Date.now()-120000;localStorage.setItem('olrating-ac',JSON.stringify(a))})()"); K1.goto(URL+'#profil'); K1.wait_for_timeout(1500)
+    free=(K1.is_enabled('#acAgain'),K1.is_visible('#acWait')); M.freq=60; K1.click('#acAgain'); K1.wait_for_timeout(900); t=K1.inner_text('#toast')
+    check('konto: beder man om en ny kode for hurtigt, står der hvor længe man skal vente',free==(True,False) and re.search(r'Vent \d+ sek\.',t) is not None and K1.is_disabled('#acAgain') and K1.is_visible('#acWait') and len(M.mails)==nm,(free,t)); M.freq=0
     K1.fill('#acCode','000000'); K1.click('#acctCode button'); K1.wait_for_timeout(1000)
     check('konto: en forkert kode afvises',K1.query_selector('#acCode') is not None and not M.users[uid1]['email'] and 'passer ikke' in K1.inner_text('#toast'),K1.inner_text('#toast'))
-    K1.fill('#acCode','123456'); K1.click('#acctCode button'); K1.wait_for_timeout(2500); se=sb(K1)
-    check('konto: logget ind med samme bruger-id, og øllen er stadig min',se['user']['id']==uid1 and se['user'].get('email')=='lucas@example.dk' and 'lucas@example.dk' in K1.inner_text('#acctBox') and M.t['beers']['uk1']['owner']==uid1,se['user'])
+    K1.fill('#acCode','123'); K1.click('#acctCode button'); K1.wait_for_timeout(400); short=K1.inner_text('#toast')
+    K1.fill('#acCode',' 123 456 '); v=K1.input_value('#acCode')
+    check('konto: en for kort kode siges med det samme, og mellemrum i koden fjernes','hele koden' in short and v=='123456',(short,v))
+    K1.click('#acctCode button'); K1.wait_for_timeout(2500); se=sb(K1)
+    check('konto: logget ind med samme bruger-id, og øllen er stadig min',se['user']['id']==uid1 and se['user'].get('email')=='lucas@example.dk' and 'lucas@example.dk' in K1.inner_text('#acctBox') and M.t['beers']['uk1']['owner']==uid1 and K1.evaluate("localStorage.getItem('olrating-ac')") is None,se['user'])
     K1.check('#mp_my_beer'); K1.wait_for_timeout(800); K1.check('#mp_friends'); K1.wait_for_timeout(800); pr=M.prefs.get(uid1,{})
     check('konto: mailvalg gemmes med navn og sprog',pr.get('my_beer') is True and pr.get('friends') is True and pr.get('news') is False and pr.get('name')=='Lucas' and pr.get('lang')=='da',pr)
     K1.evaluate("sbSync()"); K1.wait_for_timeout(1800); kd=M.kdata.get(uid1,{})
     check('konto: navn, ønskeliste og dem, man følger, gemmes på kontoen',kd.get('me')=='Lucas' and kd.get('wish')==['uk1'] and kd.get('follow')==['Sofie'],kd)
     K2=ctx('',(390,844),{**kb('uk2','Kontoøl to'),'me':'','wish':['uk2'],'follow':['Emil','sofie']},quiet=True); K2.goto(URL+'#konto-test'); K2.wait_for_timeout(3500); uid2=sb(K2)['user']['id']
     ok0=uid2!=uid1 and M.t['beers']['uk2']['owner']==uid2
+    M.code_login='87654321'; M.flyt_fail=[503]   # Supabase kan sættes til koder på op til 10 tal. Og første forsøg på at flytte enhedens øl fejler (fx et net, der falder ud lige efter login)
     K2.fill('#acMail','lucas@example.dk'); K2.click('#acctForm button')
     try: K2.wait_for_selector('#acCode',timeout=8000)   # venter på svaret i stedet for et fast tidsrum (Firefox var en gang for langsom)
     except Exception: pass
-    check('konto: findes mailen i forvejen, sendes en login-kode',ok0 and M.mails[-1:]==[('lucas@example.dk','magiclink','654321')],M.mails[-1:])
-    K2.fill('#acCode','654321'); K2.click('#acctCode button'); K2.wait_for_timeout(3000); se2=sb(K2)
-    check('konto: samme konto på den anden enhed, og dens øl er flyttet over på kontoen',se2['user']['id']==uid1 and M.t['beers']['uk2']['owner']==uid1 and uid2 not in M.users,(se2['user'],M.t['beers']['uk2']['owner']))
+    check('konto: findes mailen i forvejen, sendes en login-kode',ok0 and M.mails[-1:]==[('lucas@example.dk','magiclink','87654321')],M.mails[-1:])
+    K2.fill('#acCode','87654321'); K2.click('#acctCode button'); K2.wait_for_timeout(4000); se2=sb(K2); M.code_login='654321'
+    check('konto: samme konto på den anden enhed, og dens øl er flyttet over på kontoen (også med en kode på 8 tal, og selvom flytningen fejlede første gang)',se2['user']['id']==uid1 and M.t['beers']['uk2']['owner']==uid1 and uid2 not in M.users and not M.flyt_fail and 'flyt' not in ls(K2),(se2['user'],M.t['beers']['uk2']['owner'],M.flyt_fail,ls(K2).get('flyt')))
     K2.evaluate("sbSync()"); K2.wait_for_timeout(1800); l2=ls(K2); kd=M.kdata.get(uid1,{})
     check('konto: ny enhed får navn, ønskeliste og følger fra kontoen, og dens egne lægges til',l2['me']=='Lucas' and sorted(l2['wish'])==['uk1','uk2'] and sorted(x.lower() for x in l2['follow'])==['emil','sofie'] and sorted(kd.get('wish',[]))==['uk1','uk2'],(l2['me'],l2['wish'],l2['follow'],kd))
     K1.evaluate("sbSync()"); K1.wait_for_timeout(1800); l1=ls(K1)
@@ -220,9 +233,32 @@ with sync_playwright() as p:
     check('afmeld: intet sker, før man trykker, og så er alle mails slået fra',still and 'Du er afmeldt' in K2.inner_text('#unsubBox') and not any(pr.get(k) for k in('news','my_beer','friends','events')),(still,K2.inner_text('#unsubBox'),pr))
     K2.goto(URL+'#profil'); K2.wait_for_timeout(1800)
     check('afmeld: fluebenene på profilen er væk bagefter',K2.query_selector('#mp_my_beer') is not None and not K2.is_checked('#mp_my_beer') and not K2.is_checked('#mp_friends'))
+    # tredje enhed: det anonyme login udløber, mens man finder koden. Det skal fornyes, før flyttebeviset hentes, ellers kommer enhedens øl ikke med over på kontoen
+    M.strict=True; M.exp=4
+    K3=ctx('',(390,844),{**kb('uk3','Kontoøl tre'),'me':''},quiet=True); K3.goto(URL+'#konto-test'); K3.wait_for_timeout(3500); uid3=sb(K3)['user']['id']
+    K3.fill('#acMail','lucas@example.dk'); K3.click('#acctForm button')
+    try: K3.wait_for_selector('#acCode',timeout=8000)
+    except Exception: pass
+    K3.wait_for_timeout(5000); K3.fill('#acCode','654321'); K3.click('#acctCode button'); K3.wait_for_timeout(3500); M.strict=False; M.exp=3600
+    check('konto: udløber det anonyme login, mens man finder koden, fornyes det, og enhedens øl kommer stadig med',uid3!=uid1 and sb(K3)['user']['id']==uid1 and M.t['beers'].get('uk3',{}).get('owner')==uid1 and uid3 not in M.users,(sb(K3)['user'],M.t['beers'].get('uk3',{}).get('owner')))
     K2.click('#acOut'); K2.wait_for_timeout(3000); se3=sb(K2)
     K2.goto(URL+'#beer-uk1'); K2.wait_for_timeout(900)
     check('konto: log ud giver en ny anonym bruger, som ikke kan rette kontoens øl',se3['user']['id']!=uid1 and not se3['user'].get('email') and K2.query_selector('#editBeer') is None,se3['user'])
+    hint=K2.query_selector('#otherDev a[href="#profil"]') is not None
+    expire(K1); k1=sb(K1)['user']
+    check('konto: Log ud gælder kun den ene enhed, og de andre er stadig logget ind',k1.get('email')=='lucas@example.dk' and k1['id']==uid1 and 'Logget ind som' in K1.inner_text('#acctBox'),k1)
+    K1.goto(URL+'#beer-uk1'); K1.wait_for_timeout(900)
+    check('konto: en øl med mit navn fra en anden enhed får et råd om at logge ind (ikke hos den, der ejer den)',hint and K1.query_selector('#otherDev') is None and K1.query_selector('#editBeer') is not None,hint)
+    K3.goto(URL+'#profil'); K3.wait_for_timeout(1500); K3.click('#acOutAll'); K3.wait_for_timeout(2500); t3=K3.inner_text('#toast')
+    expire(K1); lost=K1.inner_text('#acctBox') if K1.query_selector('#acctBox') else ''
+    check('konto: Log ud på alle enheder logger også de andre ud, og de får det at vide','alle enheder' in t3 and not sb(K3)['user'].get('email') and not sb(K1)['user'].get('email') and 'Du er blevet logget ud af lucas@example.dk' in lost and K1.input_value('#acMail')=='lucas@example.dk' and ls(K1).get('lost')=='lucas@example.dk',(t3,lost[:130],sb(K1)['user']))
+    K1.click('#acLostX'); K1.wait_for_timeout(500)
+    check('konto: beskeden om, at man er logget ud, kan skjules',K1.query_selector('#acLost') is None and 'lost' not in ls(K1),ls(K1).get('lost'))
+    K1.fill('#acMail','lucas@example.dk'); K1.click('#acctForm button')
+    try: K1.wait_for_selector('#acCode',timeout=8000)
+    except Exception: pass
+    K1.fill('#acCode','654321'); K1.click('#acctCode button'); K1.wait_for_timeout(3000)
+    check('konto: man kan logge ind igen bagefter',sb(K1)['user']['id']==uid1 and 'Logget ind som' in K1.inner_text('#acctBox'),sb(K1)['user'])
     M.mail_limit=True; K2.goto(URL+'#profil'); K2.wait_for_timeout(900); K2.fill('#acMail','ny@example.dk'); K2.click('#acctForm button'); K2.wait_for_timeout(1000)
     check('konto: for mange mails giver en forståelig besked','for mange mails' in K2.inner_text('#toast') and K2.query_selector('#acCode') is None,K2.inner_text('#toast')); M.mail_limit=False
     # kun denne bruger oplever en database uden tilføjelsen. Ellers får de andre åbne enheder 404-fejl, mens de synkroniserer

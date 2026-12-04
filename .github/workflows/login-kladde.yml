@@ -1,0 +1,32 @@
+name: Login-kladde
+# Midlertidig: kører kun login-testen mod en lokal Supabase, mens testen bliver skrevet. Findes ikke på main.
+on:
+  push:
+    branches: ['test/**']
+jobs:
+  login:
+    name: Login mod Supabases egen motor (lokal kopi)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Start en lokal Supabase og læg databasen ind
+        run: sh tests/lokal-supabase.sh
+      - name: Start siden
+        run: python3 -m http.server 8811 >/dev/null 2>&1 &
+      - name: Login med kode på mail, fra første enhed til slet konto
+        run: |
+          set -a; . /tmp/sb.env; set +a
+          python3 tests/e2e_konto.py
+      - name: Log fra login-motoren (kun hvis noget fejlede)
+        if: failure()
+        run: |
+          docker ps --format '{{.Names}}  {{.Status}}'
+          supabase --version
+          docker logs supabase_auth_olrating-test 2>&1 | tail -n 150
