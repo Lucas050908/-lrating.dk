@@ -72,9 +72,10 @@ jobs:
         if: always()
         run: BROWSER=${{ matrix.browser }} python3 tests/kontrast.py
   login:
-    name: Login mod Supabases egen motor (lokal kopi, ingen rigtige mails)
+    name: Supabases egen motor (lokal kopi med login og mails, rører ikke den rigtige database)
     runs-on: ubuntu-latest
-    # Starter en lokal Supabase med den rigtige login-motor og filerne i supabase/. Den rigtige database bliver ikke rørt.
+    # Starter en lokal Supabase (den rigtige login-motor, PostgREST, Postgres og billedlager) med alle filerne i supabase/ lagt ind.
+    # Her prøves login med kode på mail og hele delingen mellem enheder ved hver ændring. Den rigtige database bliver ikke rørt.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -92,6 +93,11 @@ jobs:
         run: |
           set -a; . /tmp/sb.env; set +a
           python3 tests/e2e_konto.py
+      - name: Deling mellem to enheder, billeder, byttur, smagning og sletning
+        if: always()
+        run: |
+          set -a; . /tmp/sb.env; set +a
+          E2E_LOCAL=1 python3 tests/e2e_supabase.py
       - name: Log fra login-motoren (kun hvis noget fejlede)
         if: failure()
         run: |

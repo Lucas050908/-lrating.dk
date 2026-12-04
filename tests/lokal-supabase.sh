@@ -8,7 +8,8 @@ cd "$(dirname "$0")/.."
 supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor,postgres-meta
 supabase status -o env 2>/dev/null | grep -E '^[A-Z0-9_]+=' > /tmp/sb.env
 . /tmp/sb.env
-sql() { if command -v psql >/dev/null 2>&1; then psql "$DB_URL" -v ON_ERROR_STOP=1 -q; else docker exec -i supabase_db_olrating-test psql -U postgres -v ON_ERROR_STOP=1 -q; fi; }
+# client_min_messages=warning: ellers fylder "policy findes ikke, springer over" hele loggen første gang filerne køres
+sql() { if command -v psql >/dev/null 2>&1; then PGOPTIONS='-c client_min_messages=warning' psql "$DB_URL" -v ON_ERROR_STOP=1 -q; else docker exec -i -e PGOPTIONS='-c client_min_messages=warning' supabase_db_olrating-test psql -U postgres -v ON_ERROR_STOP=1 -q; fi; }
 # Samme filer og samme rækkefølge som i den rigtige database
 for f in schema 002-slet-billeder 003-konto-mails-enig 004-mails 005-besoeg 006-graenser; do
   echo "== supabase/$f.sql"; sql < "supabase/$f.sql"

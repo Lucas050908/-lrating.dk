@@ -5,18 +5,10 @@ Den rigtige database bliver ikke rørt, og der sendes ingen rigtige mails: teste
 Køres på GitHub i jobbet "Login mod Supabases egen motor". Lokalt kræver det Docker og Supabase CLI:
   supabase start  ·  psql "$DB_URL" -f supabase/schema.sql (og 002-006)  ·  python3 -m http.server 8811 &  ·  python3 tests/e2e_konto.py"""
 import json,os,re,sys,time,base64,urllib.request,urllib.error
-from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from lokal import HOST,API,ANON,SERVICE,MAILS,env,log,route_local,PUMP,nap,wait
 URL=os.environ.get('SITE','http://localhost:8811/')
-HOST='bbcegrufmzgfgzxazldr.supabase.co'   # adressen, siden kalder. Testen sender kaldene videre til den lokale kopi
-def env(*names,default=''):
-    for n in names:
-        v=(os.environ.get(n) or '').strip().strip('"').strip("'")
-        if v: return v
-    return default
-API=env('API_URL',default='http://127.0.0.1:54321').rstrip('/')
-ANON=env('ANON_KEY','PUBLISHABLE_KEY'); SERVICE=env('SERVICE_ROLE_KEY','SECRET_KEY')
-MAILS=env('MAILPIT_URL','INBUCKET_URL',default='http://127.0.0.1:54324').rstrip('/')
 FREQ=int(env('MAIL_FREQ',default='3'))   # sekunder mellem to mails til samme bruger (auth.email.max_frequency i supabase/config.toml)
 if not ANON or not SERVICE: print('Mangler ANON_KEY og SERVICE_ROLE_KEY fra `supabase status -o env`'); sys.exit(2)
 key=lambda k,tok=None: {'apikey':k,**({'Authorization':'Bearer '+(tok or k)} if (tok or k.startswith('ey')) else {})}
@@ -40,20 +32,6 @@ def http(url,method='GET',headers=None,body=None):
 adm=lambda path,method='GET',body=None: http(API+path,method,key(SERVICE),body)
 rows=lambda tb,q: (lambda c,d: d if c==200 and isinstance(d,list) else [])(*adm(f'/rest/v1/{tb}?{q}&select=*'))
 user=lambda uid: adm('/auth/v1/admin/users/'+uid)
-# Sidens kald bliver kun sendt videre til den lokale kopi, mens testen står i et kald til Playwright. Derfor ventes der gennem en side (nap)
-# og ikke med time.sleep. Ellers står siden stille, mens testen venter på, at den skal gemme noget.
-PUMP=[]
-def nap(s):
-    if PUMP: PUMP[0].wait_for_timeout(int(s*1000))
-    else: time.sleep(s)
-def wait(fn,sec=35,step=1.0):
-    t=time.time(); v=None
-    while time.time()-t<sec:
-        try: v=fn()
-        except Exception: v=None
-        if v: return v
-        nap(step)
-    return v
 def claims(tok):
     try: p=tok.split('.')[1]; return json.loads(base64.urlsafe_b64decode(p+'='*(-len(p)%4)))
     except Exception: return {}
@@ -76,20 +54,6 @@ def newest(to,n_before,sec=30):
                 return d.get('Subject',''),txt,(m.group(1) if m else '')
         nap(1)
     return '','',''
-# --- siden taler med den lokale kopi
-CORS={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*','access-control-expose-headers':'*'}
-DROP={'host','origin','referer','content-length','accept-encoding','connection'}
-log=[]
-def fwd(route,req,name=''):
-    if req.method=='OPTIONS': return route.fulfill(status=204,headers=CORS)
-    h={k:v for k,v in req.headers.items() if k.lower() not in DROP and not k.lower().startswith('sec-')}
-    if 'apikey' in h: h['apikey']=ANON   # siden sender den rigtige sides offentlige nøgle. Den lokale kopi har sin egen
-    try: r=route.fetch(url=req.url.replace('https://'+HOST,API),headers=h)
-    except Exception as e:
-        log.append(f'{name} {req.method} {urlparse(req.url).path} FEJL {str(e)[:80]}'); return route.abort()
-    hd={k:v for k,v in r.headers.items() if k.lower() not in('content-encoding','content-length','transfer-encoding','connection') and not k.lower().startswith('access-control-')}
-    body=r.body(); log.append(f'{name} {req.method} {urlparse(req.url).path} -> {r.status}'+('' if r.status<400 else ' '+body[:160].decode(errors='replace')))
-    route.fulfill(status=r.status,headers={**hd,**CORS},body=body)
 sess=lambda pg: json.loads(pg.evaluate("localStorage.getItem('olrating-sb')") or 'null')
 ls=lambda pg: json.loads(pg.evaluate("localStorage.getItem('olrating-v1')") or '{}')
 RID=format(int(time.time()),'x'); MAIL=f'lucas{RID}@olrating-test.dk'; K1,K2,K3='k1'+RID,'k2'+RID,'k3'+RID
@@ -98,7 +62,7 @@ errs=[]
 with sync_playwright() as p:
     b=p.chromium.launch()
     def ctx(name,state):
-        c=b.new_context(viewport={'width':390,'height':844},locale='da-DK',service_workers='block'); c.route(f'https://{HOST}/**',lambda route,req: fwd(route,req,name)); pg=c.new_page(); PUMP.append(pg)
+        c=b.new_context(viewport={'width':390,'height':844},locale='da-DK',service_workers='block'); route_local(c,name); pg=c.new_page(); PUMP.append(pg)
         pg.on('pageerror',lambda e:errs.append(name+': '+str(e)))
         pg.add_init_script("window.confirm=()=>true;if(!localStorage.getItem('olrating-v1'))localStorage.setItem('olrating-v1',%s);"%json.dumps(json.dumps(state))); return pg
     def expire(pg):   # enhedens login er udløbet og skal fornyes. Lageret rettes fra robots.txt, hvor sidens kode ikke kører
