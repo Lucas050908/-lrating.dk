@@ -435,18 +435,18 @@ with sync_playwright() as p:
     P=at(st_dst,'2026-10-25T03:10'); P.goto(URL+'#byttur-tdst'); P.wait_for_timeout(800); cur=P.inner_text('.route li.cur') if P.query_selector('.route li.cur') else ''; P.context.close()
     check('datoer: byttur natten, hvor sommertiden slutter: kl. 03.10 er man ved stoppet kl. 01.00, ikke ved det kl. 03.30',('Bar B' in cur),cur)
     import time as _tm
-    _tp=b.new_page(); _m0=len(M.log); _m5=len(M5.log); _tp.wait_for_timeout(5000); print('DIAG før datoløkken: åbne browservinduer',len(b.contexts),'kald på 5 sek. M',len(M.log)-_m0,'M5',len(M5.log)-_m5,'sidste M:',M.log[-4:],flush=True); _tp.context.close()
+    _DT=int(os.environ.get('DIAG_T','30000'))
+    _tp=b.new_page(); _m0=len(M.log); _tp.wait_for_timeout(5000); print('DIAG før datoløkken: åbne browservinduer',len(b.contexts),'kald på 5 sek. M',len(M.log)-_m0,flush=True); _tp.context.close()
     badd=[]
     for when in ['2027-01-01T00:30','2028-02-29T12:00','2026-03-29T02:30','2026-10-25T02:30','2026-12-31T23:59']:   # nytår, skuddag, timen der ikke findes, timen der findes to gange, årets sidste minut
         P=at(sd,when)
         for h in ['','#aarets','#kalender','#toplisten','#profil','#dagbog','#beer-ud1','#byttur','#byttur-td1','#genstande']:
-            _t=_tm.time(); _n0=len(M.log); _n5=len(M5.log)
-            P.goto(URL+h); P.wait_for_timeout(250)
-            try: _len=len(P.inner_text('#app',timeout=8000))
+            _t=_tm.time(); _n0=len(M.log)
+            try:
+                P.goto(URL+h,timeout=_DT); P.wait_for_timeout(250); _len=len(P.inner_text('#app',timeout=_DT))
             except Exception as _e:
-                _len=0; print('DIAG HÆNGER',when,h or '#forside','%.2fs'%(_tm.time()-_t),'kald M',len(M.log)-_n0,'kald M5',len(M5.log)-_n5,'åbne browservinduer',len(b.contexts),str(_e).split(chr(10))[0][:150],flush=True)
-                print('DIAG   sidste kald M:',M.log[-6:],flush=True); print('DIAG   sidste kald M5:',M5.log[-4:],flush=True)
-            print('DIAG',when,h or '#forside','tekst',_len,'%.2fs'%(_tm.time()-_t),'kald M',len(M.log)-_n0,'kald M5',len(M5.log)-_n5,flush=True)
+                _len=0; print('DIAG HÆNGER',when,h or '#forside','%.2fs'%(_tm.time()-_t),'kald M',len(M.log)-_n0,'åbne browservinduer',len(b.contexts),str(_e).split(chr(10))[0][:150],flush=True)
+            print('DIAG',when,h or '#forside','tekst',_len,'%.2fs'%(_tm.time()-_t),'kald M',len(M.log)-_n0,flush=True)
             if _len<30: badd.append(when+h)
         P.context.close()
     check('datoer: alle sider virker nytårsnat, på skuddagen og når sommertiden skifter',not badd,badd)

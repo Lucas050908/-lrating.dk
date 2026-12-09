@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [alene, alene-gammel, fuld, fuld-luk]
+        variant: [gammel-alt, gammel-test-ny-side, ny-luk, ny-luk-2]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,16 +20,13 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright && python -m playwright install --with-deps webkit
       - name: Den gamle side fra før login-ændringen
-        if: matrix.variant == 'alene-gammel'
+        if: matrix.variant == 'gammel-alt'
         run: git show e9641b0:index.html > index.html && git show e9641b0:js/en.js > js/en.js && git show e9641b0:sw.js > sw.js
       - name: Start siden
         run: python3 -m http.server 8811 >/dev/null 2>&1 &
-      - name: Datotesten alene
-        if: startsWith(matrix.variant, 'alene')
-        run: BROWSER=webkit python3 -u tests/diag_webkit.py
-      - name: Hele test_sync.py
-        if: matrix.variant == 'fuld'
-        run: BROWSER=webkit python3 -u tests/test_sync.py
-      - name: Hele test_sync.py, kontoens vinduer lukkes efter kontotestene
-        if: matrix.variant == 'fuld-luk'
-        run: VARIANT=luk BROWSER=webkit python3 -u tests/test_sync.py
+      - name: Den gamle test_sync.py (målinger med 8 sekunders grænse)
+        if: startsWith(matrix.variant, 'gammel')
+        run: DIAG_T=8000 BROWSER=webkit python3 -u tests/test_sync_gammel.py
+      - name: Den nye test_sync.py, kontoens vinduer lukkes efter kontotestene (normal grænse på 30 sekunder)
+        if: startsWith(matrix.variant, 'ny-luk')
+        run: VARIANT=luk DIAG_T=30000 BROWSER=webkit python3 -u tests/test_sync.py
