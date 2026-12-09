@@ -2,6 +2,13 @@
 
 Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
+## 2026-12-09
+
+### Morgen (07:34–08:56): testen i Safaris motor
+- **Testen "To enheder deler data" fejlede i Safaris motor (WebKit) på GitHub efter login-ændringen.** Det var ikke siden: alle tjek af login og konto bestod også i Safaris motor. Testen lod omkring 11 browservinduer stå åbne, og hvert af dem synkroniserede hvert 30. sekund. Så gik Safaris motor i stå i fra 5 til over 30 sekunder ad gangen. Udgaven fra før login-ændringen gjorde det samme (pauser på over 8 sekunder), bare under grænsen på 30 sekunder. Med kontotestens to vinduer mere kom én pause over grænsen, i datotesten til sidst.
+- **Nu lukkes hvert vindue, når testen er færdig med det** (de to første enheder og fjendtlig-testen, kontoens fire vinduer, swipe-testens tre og de to datatests). Prøvet tre gange i Safaris motor: nu er der kun ét vindue åbent, når datotesten kører, og ingen af dens 50 sider tog over et halvt sekund (før op til over 30).
+- **`DRIFT.md`:** En note om pauserne og om at lukke vinduer i nye tests.
+
 ## 2026-12-04
 
 ### Eftermiddag (15:35–17:03): login gennemgået og prøvet mod Supabases egen login-motor

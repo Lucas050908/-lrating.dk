@@ -90,4 +90,6 @@ Jobbene for Safaris motor (WebKit) og Firefox må fejle uden at stoppe resten (`
 
 Jobbet "Supabases egen motor" henter den nyeste udgave af Supabases værktøj og dens Docker-billeder hver gang (ca. 3 minutter i alt). Fejler det i trinnet "Start en lokal Supabase", er det som regel hentningen, der drillede: kør jobbet igen. Fejler et af tjekkene, uden at siden er ændret, kan Supabase have ændret noget i login-motoren. Så er det godt at vide, før det rammer den rigtige side: skriv det til Claude.
 
+Safaris motor (WebKit) går i stå i flere sekunder ad gangen på GitHub, når mange vinduer er åbne i samme test og synkroniserer med den efterlignede database. Det er testmiljøet, ikke siden (prøvet 09-12-2026 med udgaven fra før login-ændringen: samme pauser). Derfor lukker `test_sync.py` hvert vindue, når testen er færdig med det. Laver du en ny del i `test_sync.py`, så luk dens vinduer til sidst (`side.context.close()`).
+
 Kendt støj: "Failed to load resource" i WebKit, når databasen svarer med en fejlkode, som testen selv fremkalder. Fra 28-11 tæller den kun ikke med, når der faktisk er kommet et fejlsvar fra databasen i den fane (`test_sync.py`).
