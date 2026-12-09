@@ -2,6 +2,21 @@
 
 Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
+## 2026-12-09
+
+### Formiddag (10:15–10:43): login er slået til, og navnet ølrating.dk bliver ikke oversat
+- **Login kan nu ses af alle** på Min profil (`KONTO=true`). Før skulle man åbne `#konto-test`.
+- **Indtil mailtjenesten er sat op,** sender Supabase kun koder til adresser i jeres egen Supabase-organisation, højst 2 mails i timen. Alle andre fik før beskeden "Koden kunne ikke sendes. Tjek mailadressen", selvom adressen var rigtig. Nu står der "Siden kan ikke sende koder til alle endnu. Prøv igen senere." (på engelsk: "The site can't send codes to everyone yet. Please try again later."). Gælder både ny konto og login.
+- **Navnet ølrating.dk bliver ikke oversat af browserens egen oversættelse** (fx når Chrome eller Safari tilbyder at oversætte siden). Logoet i toppen, logoet i bunden og navnet på indlæsningsskærmen er markeret med `translate="no"`. Sidens egen engelske udgave skrev allerede ølrating.dk alle steder.
+- **`KONTO.md`:** Login er slået til. Ny genvej: med punkt 1.4 (mailskabelonerne), som ikke kræver DNS, kan ejerne prøve login med deres egen mail allerede nu. Ny linje i fejlfindingen om "Siden kan ikke sende koder til alle endnu".
+- **Tests:** `test_sync.py` tjekker, at login kan ses uden `#konto-test`, og beskeden, når Supabase ikke må sende til adressen (ny kontakt `team` i `mock_supabase.py`). `test_en.py` tjekker, at navnet ikke bliver oversat, og at logoerne er markeret.
+
+### Morgen (07:34–09:33): testen i Safaris motor
+- **Testen "To enheder deler data" fejlede i Safaris motor (WebKit) på GitHub efter login-ændringen.** Det var ikke siden: alle tjek af login og konto bestod også i Safaris motor. Testen lod omkring 11 browservinduer stå åbne, og hvert af dem synkroniserede hvert 30. sekund. Så gik Safaris motor i stå i fra 5 til over 30 sekunder ad gangen. Udgaven fra før login-ændringen gjorde det samme (pauser på over 8 sekunder), bare under grænsen på 30 sekunder. Med kontotestens to vinduer mere kom én pause over grænsen, i datotesten til sidst.
+- **Nu lukkes hvert vindue, når testen er færdig med det** (de to første enheder og fjendtlig-testen, kontoens fire vinduer, swipe-testens tre og de to datatests). Prøvet tre gange i Safaris motor: nu er der kun ét vindue åbent, når datotesten kører, og ingen af dens 50 sider tog over et halvt sekund (før op til over 30).
+- **Kontotestens grænse for mails gjaldt for længe.** Testen af "Send koden igen" satte en grænse på ét minut mellem to koder til samme konto, men slog den ikke fra igen. Resten af kontotesten virkede kun, fordi der tilfældigvis gik over et minut mellem to koder. Med færre åbne vinduer blev Firefox så hurtig, at den næste kode kom for tidligt, og testen fejlede. Nu gælder grænsen kun i sin egen test.
+- **`DRIFT.md`:** En note om pauserne og om at lukke vinduer i nye tests.
+
 ## 2026-12-04
 
 ### Eftermiddag (15:35–17:03): login gennemgået og prøvet mod Supabases egen login-motor

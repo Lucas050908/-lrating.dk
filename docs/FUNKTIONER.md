@@ -172,7 +172,7 @@ Alt hvad ølrating.dk og apps kan. Holdes opdateret ved hver ændring.
 - Stemmerne ligger i den fælles database. Hvem der har stemt hvad, kan ingen andre se. Kun tallene er offentlige.
 - Mangler databasen tilføjelsen `supabase/003-konto-mails-enig.sql`, gemmes stemmerne på enheden og sendes, når den er kørt.
 
-### Konto (frivillig, ikke slået til endnu)
+### Konto (frivillig)
 - Siden virker som altid uden konto: man skriver bare sit fornavn. En konto er et tilvalg på Min profil.
 - **Login med kode:** Man skriver sin mail og får en kode på mail. Der er ingen adgangskode. Koden gælder i en time.
 - **Kode-trinnet huskes:** Bliver siden hentet igen, mens man finder koden i sit mailprogram, står feltet til koden der stadig. Man skal ikke bede om en ny.
@@ -186,7 +186,7 @@ Alt hvad ølrating.dk og apps kan. Holdes opdateret ved hver ændring.
 - **Log ud** gælder kun den enhed, man sidder ved. De andre enheder er stadig logget ind. **Log ud på alle enheder** er til en mistet telefon: alle enheder bliver logget ud, og de får en besked om det, næste gang de åbner siden.
 - **Logget ud af sig selv:** Er kontoen slettet, eller er der logget ud på alle enheder fra en anden enhed, siger siden det og udfylder mailen, så man kan logge ind igen.
 - **Slet min konto** ligger samme sted. Sletter man kontoen, forsvinder login, mailvalg og det, der lå på kontoen. Øl og bedømmelser bliver stående, medmindre man sletter dem først.
-- Kontoen er skjult på siden, indtil mail-delen er sat op (se `docs/KONTO.md`). Den kan prøves på én enhed ved at åbne `ølrating.dk/#konto-test`.
+- Kontoen kan ses af alle på Min profil fra 9. december 2026. Indtil mailtjenesten er sat op (se `docs/KONTO.md`), kan siden kun sende koder til ejerne. Andre får beskeden "Siden kan ikke sende koder til alle endnu. Prøv igen senere."
 
 ### Smagning med venner
 - **Opret:** Værten giver smagningen et navn og skriver 2 til 12 øl, én pr. linje. Blindsmagning er slået til som standard.

@@ -501,11 +501,11 @@ try{const k=JSON.parse(LS.getItem("olrating-v1")||"{}").look||{},d=document.docu
 </head>
 <body>
 <button type="button" class="skip" id="skipBtn">Gå til indhold</button>
-<div id="load" aria-hidden="true" data-notr><div class="ldw"><span class="ldn">ølrating<b>.dk</b></span><div class="ldb"><i></i></div></div></div>
+<div id="load" aria-hidden="true" data-notr><div class="ldw"><span class="ldn notranslate" translate="no">ølrating<b>.dk</b></span><div class="ldb"><i></i></div></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 <div class="banner" id="banner"></div>
 <div class="top" id="top"><div class="bar">
-  <a class="logo" href="#" aria-label="ølrating.dk forside"><img src="img/favicon.svg" width="36" height="36" alt="" class="badge-ic"><span>ølrating<b>.dk</b></span></a>
+  <a class="logo" href="#" aria-label="ølrating.dk forside"><img src="img/favicon.svg" width="36" height="36" alt="" class="badge-ic"><span class="notranslate" translate="no">ølrating<b>.dk</b></span></a>
   <button class="menu" id="menuBtn" aria-label="Åbn menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <nav class="nav" id="nav"><a href="#" data-nav="">Alle øl</a><a href="#toplisten" data-nav="toplisten">Toplisten</a><a href="#galleri" data-nav="galleri">Galleri</a><a href="#sammenlign" data-nav="sammenlign">Sammenlign</a><a href="#byttur" data-nav="byttur">Byttur</a><div class="navmore"><button type="button" id="navMore" aria-expanded="false" aria-haspopup="true" aria-controls="navdd">Mere<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="navdd" id="navdd"><a href="#smagning" data-nav="smagning">Smagning med venner</a><a href="#venner" data-nav="venner">Venner</a><a href="#buddies" data-nav="buddies" data-notr>Beer buddies</a><a href="#hjul" data-nav="hjul">Lykkehjulet</a><a href="#swipe" data-nav="swipe">Enig eller uenig?</a><a href="#genstande" data-nav="genstande">Genstand-tæller</a><a href="#aarets" data-nav="aarets">Årets øl</a><a href="#stilguide" data-nav="stilguide">Stilguide og bryggerier</a><a href="#kalender" data-nav="kalender">Ølkalender</a><a href="#mad" data-nav="mad">Øl til maden</a><a href="#dagbog" data-nav="dagbog">Min øl-dagbog</a><a href="#indstillinger" data-nav="indstillinger">Indstillinger</a></div></div><a href="#profil" data-nav="profil">Min profil</a><a href="#tilfoej" data-nav="tilfoej" class="cta">+ Tilføj øl</a></nav><div class="langw" data-notr><button type="button" id="langBtn" class="langb" aria-haspopup="true" aria-expanded="false" aria-controls="langdd"><span class="sr" data-notr>Sprog · Language: </span><span class="fl" id="langFl"></span><span id="langCode">DA</span></button><div class="langdd" id="langdd" role="menu" aria-label="Sprog · Language"><button type="button" role="menuitemradio" data-lang="da" aria-checked="true"><span class="fl"></span>Dansk</button><button type="button" role="menuitemradio" data-lang="en" aria-checked="false"><span class="fl"></span>English</button></div></div>
 </div></div>
@@ -515,7 +515,7 @@ try{const k=JSON.parse(LS.getItem("olrating-v1")||"{}").look||{},d=document.docu
   <div class="grad" style="position:relative;z-index:2"></div>
   <div class="wrap">
     <div class="fcols">
-      <div><img src="img/logo.svg" width="96" height="96" alt="ølrating.dk logo" style="margin-bottom:12px"><div class="logo" style="font-size:30px"><span>ølrating<b>.dk</b></span></div><p style="opacity:.85;margin:10px 0 0;max-width:24em">Danske øl, bedømt af dem der drikker dem. Lavet ved Limfjorden.</p></div>
+      <div><img src="img/logo.svg" width="96" height="96" alt="ølrating.dk logo" style="margin-bottom:12px"><div class="logo" style="font-size:30px"><span class="notranslate" translate="no">ølrating<b>.dk</b></span></div><p style="opacity:.85;margin:10px 0 0;max-width:24em">Danske øl, bedømt af dem der drikker dem. Lavet ved Limfjorden.</p></div>
       <div><b>Udforsk</b><a href="#">Alle øl</a><a href="#toplisten">Toplisten</a><a href="#aarets">Årets øl</a><a href="#galleri">Galleri</a><a href="#stilguide">Stilguide og bryggerier</a><a href="#kalender">Ølkalender</a><a href="#mad">Øl til maden</a><a href="#sammenlign">Sammenlign øl</a><a href="https://github.com/Lucas050908/-lrating.dk/releases/download/android-app/olrating.apk" rel="noopener">Hent Android-appen</a></div>
       <div><b>Fællesskab</b><a href="#tilfoej">Tilføj øl</a><a href="#profil">Min profil</a><a href="#byttur">Byttur</a><a href="#venner">Venner</a><a href="#buddies" data-notr>Beer buddies</a><a href="#hjul">Lykkehjulet</a><a href="#swipe">Enig eller uenig?</a><a href="#smagning">Smagning med venner</a><a href="#dagbog">Min øl-dagbog</a><a href="#genstande">Genstand-tæller</a><a href="#" data-go="reviews">Seneste anmeldelser</a></div>
       <div><b>Om</b><a href="#om">Om ølrating.dk</a><a href="#nyt">Nyt på siden</a><a href="#privatliv">Privatliv</a><a href="#indstillinger">Indstillinger</a><a href="mailto:andersenlucas84@gmail.com?subject=Fejl%20p%C3%A5%20%C3%B8lrating.dk&body=Hvad%20skete%20der%3F%0A%0AHvilken%20side%20var%20du%20p%C3%A5%3F%0A%0ATelefon%2Fbrowser%3A%0A">Rapportér en fejl</a><span style="display:block;opacity:.7;font-size:13px;padding:2px 0 4px;overflow-wrap:anywhere">andersenlucas84@gmail.com</span><span style="display:block;opacity:.85;padding:4px 0">Lavet ved Limfjorden</span><span style="display:block;opacity:.85;padding:4px 0">Drik med omtanke</span></div>
@@ -700,8 +700,9 @@ async function sbVotes(){if(!rvOk)return;
 /* ---------- konto (frivillig): login med en kode på mail ----------
    Den anonyme bruger på enheden bliver til en rigtig konto med samme id, så alt, der er lavet på enheden, følger med.
    Logger man ind på en konto, der findes i forvejen, flytter databasen enhedens øl og bedømmelser over på kontoen (supabase/003).
-   KONTO slår funktionen til for alle. Indtil da kan den prøves på én enhed ved at åbne #konto-test. */
-const KONTO=false,kontoOn=()=>KONTO||LS.getItem('olrating-konto')==='1';
+   KONTO slår funktionen til for alle (slået til 09-12-2026). Med false kan den prøves på én enhed ved at åbne #konto-test.
+   Indtil mailtjenesten er sat op (docs/KONTO.md, trin 1), sender Supabase kun koder til adresser i jeres Supabase-team. Andre får svaret "not authorized". */
+const KONTO=true,kontoOn=()=>KONTO||LS.getItem('olrating-konto')==='1';
 const isAcct=()=>!!(sbSess&&sbSess.user&&sbSess.user.email&&!sbSess.user.is_anonymous);
 /* Trinnet "skriv koden" huskes i en time på enheden (ACK). Ellers skulle man bede om en ny kode, hvis siden blev hentet igen,
    mens man fandt koden i sit mailprogram. Det sker tit på telefoner, og en ny kode gør den første ugyldig.
@@ -713,10 +714,11 @@ function setSess(r){sbSess=r;sbSess.expires_at=Date.now()/1000+(sbSess.expires_i
 /* Supabase sender højst én kode i minuttet til samme bruger og svarer ellers 429 med "…after 43 seconds". Så tæller knappen ned. */
 function acErr(e){const st=e&&e.status,m=st===429&&/after (\d+) second/.exec(String(e.message||''));
   if(m){const n=+m[1]+1;AC.next=Date.now()+n*1000;acCount();return `Vent ${n} sek., før du beder om en ny kode.`}
+  if(st===400&&/not.authori[sz]ed/i.test(String(e.message||'')))return 'Siden kan ikke sende koder til alle endnu. Prøv igen senere.';   /* uden egen mailtjeneste sender Supabase kun til jeres egne adresser */
   return st===429?'Der er sendt for mange mails lige nu. Prøv igen om lidt.':!st?'Der er ingen forbindelse lige nu. Prøv igen om lidt.':st>=500?'Mailen kunne ikke sendes lige nu. Prøv igen om lidt.':'Koden kunne ikke sendes. Tjek mailadressen.'}
 async function acctSend(email){await sbAuth();
   try{await sbFetch('/auth/v1/user',{method:'PUT',body:{email}});AC.flow='new'}
-  catch(e){if(![400,409,422].includes(e.status)||!/already|exists|registered/i.test(e.message))throw e;
+  catch(e){if(![400,409,422].includes(e.status)||/not.authori[sz]ed/i.test(e.message)||!/already|exists|registered/i.test(e.message))throw e;
     await sbFetch('/auth/v1/otp',{method:'POST',body:{email,create_user:false},anon:true});AC.flow='login'}
   AC.step=1;AC.email=email;AC.sent=Date.now();AC.next=AC.sent+ACW*1000;acKeep()}
 async function acctVerify(code){let old='',tk=null;

@@ -7,7 +7,7 @@ En liste over det, der ikke er lavet endnu, og hvorfor. Flyt et punkt til `CHANG
 |---|---|
 | Grænser mod spam | Kør `supabase/006-graenser.sql` i Supabase → SQL Editor (tager under et minut, se `DRIFT.md`) |
 | Mails: tre DNS-linjer mangler hos one.com | MX og TXT på `send` og CNAME på `rsend` (DKIM er godkendt). De præcise værdier står i en tabel i `KONTO.md`, punkt 1.2. Tryk derefter Verify hos Resend, som lige nu står som "failed". Workflowet Tjek domæne skriver OK eller MANGLER ud for hver |
-| Konto med kode på mail | Selve login er prøvet mod Supabases egen login-motor og virker. Tilbage er jeres opsætning: sæt mailtjenesten op (`KONTO.md`, trin 1), og prøv på `#konto-test`. Derefter slås `KONTO` til i `index.html` |
+| Konto med kode på mail | Login er slået til på siden (09-12), men koderne kan kun sendes til jer selv, indtil mailtjenesten er sat op (`KONTO.md`, trin 1). Vil du prøve selv nu: lav punkt 1.4 (mailskabelonerne), som ikke kræver DNS |
 | Hæv loftet for nye enheder | Supabase → Authentication → Rate Limits → anonyme brugere: fra 30 til fx 200 i timen. Ellers kan de sidste gæster til en stor smagning på samme wifi stå som "Ikke forbundet" (se `DRIFT.md`) |
 | Dine egne øl ligger under to bruger-id'er | Du har tilføjet øl fra to enheder eller browsere, så den ene kan ikke rette den andens. Når kontoen er slået til, samles de ved at logge ind med samme mail begge steder. Har du ikke længere den ene enhed, kan Claude skrive en linje SQL, som du selv kører i Supabase |
 | Mails om opdateringer | Opret funktionen `mails`, og kør `supabase/004-mails.sql` (`KONTO.md`, trin 2) |
