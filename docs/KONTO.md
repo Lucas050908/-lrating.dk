@@ -1,7 +1,10 @@
 # Konto og mails – sådan slås det til
 
-Koden er færdig, men den er **skjult på siden**, indtil tingene her er sat op. Det er ting, kun ejerne kan gøre,
-fordi de kræver login hos Supabase, one.com og en mailtjeneste.
+**Login er slået til på siden** fra 9. december 2026: alle kan se boksen **Konto** på Min profil.
+Men indtil trin 1 er færdigt, kan siden kun sende koder til jer selv. Uden egen mailtjeneste sender Supabase kun til adresser, der er med i jeres Supabase-organisation (Organization → **Team**), og højst 2 mails i timen for hele projektet.
+Alle andre får beskeden "Siden kan ikke sende koder til alle endnu. Prøv igen senere." Tingene herunder kan kun ejerne gøre, fordi de kræver login hos Supabase, one.com og en mailtjeneste.
+
+**Vil du prøve login selv allerede nu?** Lav punkt 1.4 (mailskabelonerne). Det kræver ingen DNS. Så kan du logge ind med den mail, du er med i Supabase-organisationen med.
 
 **Hvad er prøvet:** Selve login-forløbet er prøvet mod Supabases egen login-motor i en lokal kopi af Supabase (testen `tests/e2e_konto.py`, som kører på GitHub ved hver ændring): ny konto, login på flere enheder, log ud og slet konto.
 Det, der ikke kan prøves på forhånd, er jeres egen opsætning: DNS-linjerne, afsenderen og mailskabelonerne. Derfor er sidste punkt i hvert trin at prøve det.
@@ -95,17 +98,17 @@ Der er to ting, I **ikke** behøver at røre (de stod her før):
 - *Email OTP Length* må stå på hvad som helst fra 6 til 10. Siden tager imod alle længder.
 
 ### 1.6 Prøv det
-1. Åbn <https://ølrating.dk/#konto-test> på din telefon. Det slår konto til på netop den enhed.
-2. Gå til **Min profil**. Der er nu en boks, der hedder **Konto**.
-3. Skriv din mail, og tryk på knappen. Der skal komme en mail med 6 tal inden for et minut.
-4. Skriv tallene. Der skal nu stå "Logget ind som …".
-5. Prøv også på en anden enhed med samme mail. Så skal øllene fra begge enheder kunne rettes fra begge.
+1. Åbn <https://ølrating.dk> på din telefon, og gå til **Min profil**. Der er en boks, der hedder **Konto**.
+2. Skriv din mail, og tryk på knappen. Der skal komme en mail med en kode inden for et minut.
+3. Skriv koden. Der skal nu stå "Logget ind som …".
+4. Prøv også på en anden enhed med samme mail. Så skal øllene fra begge enheder kunne rettes fra begge.
 
-**Virker det:** skriv "login virker" til Claude. Så bliver konto slået til for alle (`KONTO=true` i `index.html`).
+**Virker det** med en mail, der ikke er med i jeres Supabase-organisation, så er login klar for alle. Det er allerede slået til på siden (`KONTO=true` i `index.html`).
 
 **Virker det ikke:**
 | Det sker | Prøv |
 |---|---|
+| Der står "Siden kan ikke sende koder til alle endnu" | Resend er ikke koblet til Supabase endnu (1.3), så Supabase sender kun til adresser i jeres organisation. Til jer selv: brug den mail, I er med i organisationen med (Organization → Team). |
 | Der kommer ingen mail | Resend → **Emails**: står mailen der? Hvis nej: tjek 1.3. Hvis ja med fejl: tjek at domænet er grønt (1.2). |
 | Mailen har et link i stedet for en kode | Skabelonen mangler `{{ .Token }}` (1.4). |
 | Der står "Vent … sek." | Det er normalt. Supabase sender højst én kode i minuttet til samme bruger. Knappen "Send koden igen" tæller ned. |

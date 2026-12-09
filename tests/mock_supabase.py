@@ -9,7 +9,7 @@ class Mock:
     def __init__(s):
         s.n=0; s.tok={}; s.ref={}; s.t={'beers':{},'reviews':{},'tours':{},'tastings':{}}; s.members={}; s.votes={}; s.store={}; s.log=[]; s.down=False
         # konto: brugere, mails der "sendes" (koden er altid 123456 for ny konto og 654321 for login), mailvalg og flytning af data
-        s.users={}; s.emails={}; s.mails=[]; s.prefs={}; s.unsub={}; s.kdata={}; s.has_kdata=True; s.flyt={}; s.mail_limit=False; s.has_konto_sql=True; s.no_konto=set()   # no_konto: brugere, der skal opleve en database uden 003
+        s.users={}; s.emails={}; s.mails=[]; s.prefs={}; s.unsub={}; s.kdata={}; s.has_kdata=True; s.flyt={}; s.mail_limit=False; s.team=None; s.has_konto_sql=True; s.no_konto=set()   # no_konto: brugere, der skal opleve en database uden 003
         s.rvotes={}   # enig/uenig: (bedømmelse, bruger) -> 1 eller -1
         s.has_besoeg=True; s.visits=1000; s.visits_today=4; s.visit_calls=0   # besøgstæller (supabase/005)
         # img_fail: billedlageret svarer med denne fejlkode. row_fail: id -> fejlkode for en række. max_rows: som Supabase giver højst 1000 rækker pr. svar
@@ -32,6 +32,9 @@ class Mock:
         import time
         if s.strict: s.tok_end[tok]=time.time()+s.exp
         else: s.tok_end.pop(tok,None)
+    def no_team(s,em):
+        """Som Supabases egen mailtjeneste: uden egen mailtjeneste sendes der kun til adresser i projektets team (team: liste, None = alle)."""
+        if s.team is not None and em not in s.team: return {'code':400,'error_code':'email_address_not_authorized','msg':f'Email address "{em}" cannot be used as it is not authorized'}
     def too_soon(s,key):
         """Som Supabase: højst én mail pr. freq sekunder til samme bruger. Giver svaret, hvis der skal ventes, ellers None."""
         import time
@@ -73,6 +76,7 @@ class Mock:
             if s.sid.get(s.tokn.get(bearer)) in s.dead: return out(403,{'code':403,'error_code':'session_not_found','msg':'Session from session_id claim in JWT does not exist'})
             if s.mail_limit: return out(429,{'code':429,'error_code':'over_email_send_rate_limit','msg':'email rate limit exceeded'})
             if em in s.emails and s.emails[em]!=uid: return out(422,{'code':422,'error_code':'email_exists','msg':'A user with this email address has already been registered'})
+            if s.no_team(em): return out(400,s.no_team(em))
             w=s.too_soon(uid)
             if w: return out(429,w)
             s.users[uid]['pending']=em; s.mails.append((em,'email_change',s.code_new)); return out(200,s.user(uid))
@@ -80,6 +84,7 @@ class Mock:
             em=(body.get('email') or '').lower()
             if s.mail_limit: return out(429,{'code':429,'error_code':'over_email_send_rate_limit','msg':'email rate limit exceeded'})
             if em not in s.emails: return out(422,{'code':422,'error_code':'otp_disabled','msg':'Signups not allowed for otp'})
+            if s.no_team(em): return out(400,s.no_team(em))
             w=s.too_soon(s.emails[em])
             if w: return out(429,w)
             s.mails.append((em,'magiclink',s.code_login)); return out(200,{})

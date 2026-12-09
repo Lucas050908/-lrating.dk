@@ -181,8 +181,8 @@ with sync_playwright() as p:
     def expire(pg,h='#profil',wait=3000):   # enhedens login er udløbet og skal fornyes ved næste synkronisering. Lageret rettes fra robots.txt, hvor sidens kode ikke kører
         pg.goto(URL+'robots.txt'); pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('olrating-sb'));s.expires_at=1;localStorage.setItem('olrating-sb',JSON.stringify(s))})()"); pg.goto(URL+h); pg.wait_for_timeout(wait)
     K1=ctx('Lucas',(390,844),{**kb('uk1','Kontoøl et'),'wish':['uk1'],'follow':['Sofie']},quiet=True); K1.goto(URL+'#profil'); K1.wait_for_timeout(3000)
-    check('konto: skjult, indtil den er slået til',K1.query_selector('#acctBox') is None)
-    K1.goto(URL+'#konto-test'); K1.wait_for_timeout(900); uid1=sb(K1)['user']['id']
+    check('konto: login kan ses på Min profil for alle (uden #konto-test)',K1.query_selector('#acctBox #acMail') is not None and K1.evaluate("localStorage.getItem('olrating-konto')") is None)
+    uid1=sb(K1)['user']['id']
     K1.fill('#acMail','Lucas@Example.dk'); K1.click('#acctForm button')
     try: K1.wait_for_selector('#acCode',timeout=8000)
     except Exception: pass
@@ -265,6 +265,11 @@ with sync_playwright() as p:
     check('konto: man kan logge ind igen bagefter',sb(K1)['user']['id']==uid1 and 'Logget ind som' in K1.inner_text('#acctBox'),sb(K1)['user'])
     M.mail_limit=True; K2.goto(URL+'#profil'); K2.wait_for_timeout(900); K2.fill('#acMail','ny@example.dk'); K2.click('#acctForm button'); K2.wait_for_timeout(1000)
     check('konto: for mange mails giver en forståelig besked','for mange mails' in K2.inner_text('#toast') and K2.query_selector('#acCode') is None,K2.inner_text('#toast')); M.mail_limit=False
+    # uden egen mailtjeneste sender Supabase kun til adresser i projektets team. Andre skal have en ærlig besked, ikke "Tjek mailadressen"
+    M.team=['lucas@example.dk']; nm=len(M.mails)
+    K2.fill('#acMail','ven@example.dk'); K2.click('#acctForm button'); K2.wait_for_timeout(1000); t_ny=K2.inner_text('#toast')
+    K2.fill('#acMail','lucas.ven@example.dk'); M.emails['lucas.ven@example.dk']=uid1+'x'; K2.click('#acctForm button'); K2.wait_for_timeout(1000); t_login=K2.inner_text('#toast'); M.emails.pop('lucas.ven@example.dk',None)
+    check('konto: kan siden ikke sende mails til alle endnu, står der det (både ny konto og login)','ikke sende koder til alle endnu' in t_ny and 'ikke sende koder til alle endnu' in t_login and K2.query_selector('#acCode') is None and len(M.mails)==nm,(t_ny,t_login)); M.team=None
     # kun denne bruger oplever en database uden tilføjelsen. Ellers får de andre åbne enheder 404-fejl, mens de synkroniserer
     M.no_konto.add(uid1); K1.goto(URL+'#profil'); K1.reload(); K1.wait_for_timeout(2500)
     check('konto: mangler databasen tilføjelsen, står der at mails ikke er slået til','ikke slået til' in K1.inner_text('#acctBox') and K1.query_selector('#mp_news') is None,K1.inner_text('#acctBox')[:120]); M.no_konto.clear()
