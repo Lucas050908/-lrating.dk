@@ -2,6 +2,26 @@
 
 Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
+## 2026-12-04
+
+### Eftermiddag (15:35–17:03): login gennemgået og prøvet mod Supabases egen login-motor
+- **En ny enhed fik oprettet to brugere i databasen.** Det gælder siden, som den er i dag, også uden konto. Åbnede man siden første gang på et link til en smagning, bad to dele af siden om login på samme tid, og hver fik sin egen anonyme bruger. Det, der i værste fald blev gemt under den første, kunne enheden ikke rette bagefter, og Supabase tillader kun 30 nye brugere i timen fra samme net, så det loft blev nået dobbelt så hurtigt til en smagning. Nu er der kun ét login-kald ad gangen.
+- **Konto (stadig skjult, indtil mailtjenesten er sat op).** Hele forløbet er gennemgået i koden og i Supabases egen kildekode. Rettet:
+  - **"Log ud" loggede alle ens enheder ud,** ikke kun den, man sad ved. Nu gælder den kun denne enhed. Der er et nyt link, "Log ud på alle enheder", til en mistet telefon. Det siger kun, at det lykkedes, hvis det gjorde.
+  - **En enhed, der blev logget ud fra en anden enhed, fik ingen besked.** Den kunne bare ikke længere rette sine øl. Nu står der, at man er blevet logget ud, og mailen er skrevet i feltet, så man kan logge ind igen med det samme.
+  - **Enhedens øl kom ikke altid med over på kontoen,** når man loggede ind på en konto, der fandtes i forvejen: ikke hvis enhedens login var udløbet, mens man fandt koden, og ikke hvis nettet faldt ud lige efter login. Nu fornyes login først, og flytningen prøves igen ved hver synkronisering, indtil den lykkes (højst 14 minutter).
+  - **Trinnet "skriv koden" huskes i en time.** Henter telefonen siden igen, mens man finder koden i sit mailprogram, skal man ikke bede om en ny kode (det ville gøre den første ugyldig).
+  - **"Send koden igen" tæller ned fra 60 sekunder.** Supabase sender højst én kode i minuttet til samme bruger. Før stod der "for mange mails", hvis man trykkede for tidligt. Nu står der, hvor længe man skal vente.
+  - **Koden må være på 6 til 10 tal.** Før krævede feltet præcis 6, så en anden indstilling i Supabase ville have gjort login umuligt.
+  - **"Slet min konto"** fornyer login først, så det ikke fejler med et udløbet login.
+  - **Råd på en øl med ens eget navn fra en anden enhed:** "Log ind med samme mail på begge enheder, så kan du rette den herfra." Vises kun, når kontoen er slået til.
+- **Prøvet mod Supabases egen login-motor.** Ny test `tests/e2e_konto.py` (19 tjek) kører på GitHub mod en lokal kopi af Supabase: den rigtige login-motor (v2.199), en rigtig Postgres med alle seks SQL-filer, og mails, der fanges lokalt, så testen kan læse koden. Den går hele vejen: ny konto, login på to enheder mere, flytning af øl, afmeld-link, log ud, log ud alle steder og slet konto. Bagefter køres hele `e2e_supabase.py` (25 tjek) mod samme kopi. Den rigtige database bliver ikke rørt. Det kører som et nyt job, "Supabases egen motor", i `test.yml` ved hver ændring.
+- **Det viste testen:** login virker uden "Allow manual linking", og kodens længde er ligegyldig. De to trin er derfor fjernet fra `KONTO.md`. Til gengæld skal "Confirm email" være slået til (det er standard). Testen mod den rigtige database skriver nu en linje `STATUS login:` om de indstillinger.
+- **`KONTO.md`:** De tre DNS-linjer, der mangler hos one.com, står nu med præcise værdier. Resend viser domænet som "failed", fordi linjerne har manglet i over tre dage. Når de er lavet, skal der trykkes Verify.
+- **`DRIFT.md`:** Loftet over nye anonyme brugere (30 i timen fra samme net) bør hæves i Supabase før en stor smagning.
+- **`IDEER.md`:** To nye forslag, der kræver en beslutning: kobl to enheder sammen uden mail, og Gmail som afsender af login-mails.
+- **Tests:** `test_sync.py` har 10 nye tjek af kontoen og ét af, at en ny enhed kun får én bruger. Fire af fejlene er prøvet mod den gamle udgave, hvor de viste sig: øl, der ikke blev flyttet efter en netfejl, øl, der ikke blev flyttet efter et udløbet login, en enhed, der blev logget ud uden besked, og to brugere til én enhed. `mock_supabase.py` efterligner nu login-motoren tættere: login pr. enhed, log ud med og uden "alle enheder", ventetid mellem mails og login, der udløber. `test_en.py` tjekker de nye tekster på engelsk.
+
 ## 2026-11-28
 
 ### Aften (22:09–22:33): testen mod den rigtige database

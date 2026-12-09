@@ -1,7 +1,13 @@
 # Konto og mails – sådan slås det til
 
-Koden er færdig, men den er **skjult på siden**, indtil tingene her er sat op. Den er testet mod en efterligning af databasen og mailtjenesten, ikke mod de rigtige. Derfor er sidste punkt i hvert trin at prøve det. Det er ting, kun ejerne kan gøre,
+Koden er færdig, men den er **skjult på siden**, indtil tingene her er sat op. Det er ting, kun ejerne kan gøre,
 fordi de kræver login hos Supabase, one.com og en mailtjeneste.
+
+**Hvad er prøvet:** Selve login-forløbet er prøvet mod Supabases egen login-motor i en lokal kopi af Supabase (testen `tests/e2e_konto.py`, som kører på GitHub ved hver ændring): ny konto, login på flere enheder, log ud og slet konto.
+Det, der ikke kan prøves på forhånd, er jeres egen opsætning: DNS-linjerne, afsenderen og mailskabelonerne. Derfor er sidste punkt i hvert trin at prøve det.
+
+**Se, hvor langt I er:** GitHub → Actions → **Test** → Run workflow. Jobbet "Den rigtige database" skriver linjer, der starter med `STATUS`: hvilke database-filer der er kørt, og om indstillingerne for login er rigtige.
+Workflowet **Tjek domæne** skriver OK eller MANGLER ud for hver DNS-linje.
 
 Der er to trin. **Trin 1** giver login med kode på mail. **Trin 2** giver mails om opdateringer. Trin 2 kræver trin 1.
 
@@ -32,11 +38,18 @@ Filen er sidst ændret den 26-11-2026 kl. 13:01. Har du kørt den før det, så 
 Kontoen hos Resend er oprettet, og domænet `xn--lrating-p1a.dk` blev oprettet dér den 26-11-2026 i region EU (Irland).
 Resend tog imod domænet med ø uden problemer.
 
-Tilbage er DNS:
-1. Resend → **Domains** → klik på domænet. Der står 4 DNS-linjer (1 MX, 2 TXT og 1 CNAME).
-2. one.com → **DNS → DNS records**. Opret hver linje præcis, som Resend viser den (type, navn og værdi).
-   Navnene er `resend._domainkey`, `send` (to linjer) og `rsend`. De rører ikke ved selve siden.
-3. Tilbage i Resend: tryk **Verify**. Det kan tage fra et par minutter til nogle timer, før den bliver grøn.
+Tilbage er DNS. Der skal 4 linjer til. Den første (`resend._domainkey`) er lavet og godkendt. **Disse 3 mangler** (tjekket hos Resend 04-12-2026):
+
+| Type | Navn (host) | Værdi | Prioritet |
+|---|---|---|---|
+| MX | `send` | `feedback-smtp.eu-west-1.amazonses.com` | 10 |
+| TXT | `send` | `v=spf1 include:amazonses.com ~all` | |
+| CNAME | `rsend` | `send.forge.rmta.net` | |
+
+1. one.com → **DNS → DNS records**. Opret de tre linjer præcis som i tabellen. De rører ikke ved selve siden.
+   Tallene kan også ses hos Resend → **Domains** → klik på domænet.
+2. Resend står lige nu med status "failed", fordi linjerne har manglet i over tre dage. Når linjerne er lavet: tryk **Verify** hos Resend (eller skriv det til Claude, som kan trykke for dig).
+   Det kan tage fra et par minutter til nogle timer, før den bliver grøn.
 
 ### 1.3 Kobl Resend til Supabase
 1. Resend → **Settings → Integrations → Supabase → Connect**.
@@ -70,11 +83,16 @@ For hver af de to:
 
 Det vigtige er, at der står `{{ .Token }}` i indholdet. Det er det sted, koden bliver sat ind.
 
-### 1.5 Tre indstillinger i Supabase
-Supabase → **Authentication → Sign In / Providers**:
-1. **Allow manual linking**: slå til. (Det er det, der lader en enhed uden login blive til en konto.)
-2. Under **Email**: tjek at **Email OTP Length** er `6`. Siden har et felt til præcis 6 tal.
-3. **Allow anonymous sign-ins** skal stadig være slået til (det er den i forvejen).
+### 1.5 Tjek to indstillinger i Supabase
+Supabase → **Authentication → Sign In / Providers**. Begge står rigtigt som standard, så det er kun et tjek:
+1. **Allow anonymous sign-ins** skal være slået til (det er den i forvejen).
+2. Under **Email**: **Confirm email** skal være slået til. Ellers kan alle skrive en hvilken som helst mailadresse og få kontoen uden en kode.
+
+Testen mod den rigtige database skriver en linje `STATUS login:` med OK eller MANGLER for begge.
+
+Der er to ting, I **ikke** behøver at røre (de stod her før):
+- *Allow manual linking* skal ikke slås til. Login er prøvet mod Supabases egen motor med den slået fra.
+- *Email OTP Length* må stå på hvad som helst fra 6 til 10. Siden tager imod alle længder.
 
 ### 1.6 Prøv det
 1. Åbn <https://ølrating.dk/#konto-test> på din telefon. Det slår konto til på netop den enhed.
@@ -90,8 +108,8 @@ Supabase → **Authentication → Sign In / Providers**:
 |---|---|
 | Der kommer ingen mail | Resend → **Emails**: står mailen der? Hvis nej: tjek 1.3. Hvis ja med fejl: tjek at domænet er grønt (1.2). |
 | Mailen har et link i stedet for en kode | Skabelonen mangler `{{ .Token }}` (1.4). |
-| Koden har 8 tal | Email OTP Length skal være 6 (1.5). |
-| "Koden passer ikke", selvom den er rigtig | Skriv det til Claude. Login er kun prøvet mod en efterligning af Supabase, så her kan der være noget, der skal rettes i koden. |
+| Der står "Vent … sek." | Det er normalt. Supabase sender højst én kode i minuttet til samme bruger. Knappen "Send koden igen" tæller ned. |
+| "Koden passer ikke", selvom den er rigtig | Har du bedt om en ny kode, virker kun den nyeste. Ellers: skriv det til Claude. |
 | "Der er sendt for mange mails" | Supabase → Authentication → **Rate Limits** → hæv "Rate limit for sending emails". |
 
 ---

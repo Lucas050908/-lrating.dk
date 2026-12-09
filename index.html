@@ -676,7 +676,7 @@ async function sbAuth1(){const now=Date.now()/1000;sbFresh();if(sbSess&&sbSess.e
     sbSess=await sbFetch('/auth/v1/signup',{method:'POST',body:{data:{}},anon:true});
     /* En konto, hvis login ikke længere gælder (slettet eller logget ud alle steder fra en anden enhed): enheden fortsætter uden konto, men det skal siges,
        ellers kan man pludselig ikke rette sine øl uden at vide hvorfor */
-    if(was){S.lost=String(was).slice(0,120);delete S.flyt;AC=AC0();acKeep();setTimeout(()=>{toast('Du er blevet logget ud på denne enhed. Log ind igen på Min profil.');if(location.hash==='#profil')softRoute()},0)}}
+    if(was){S.lost=String(was).slice(0,120);delete S.flyt;AC=AC0();acKeep();try{LS.setItem(KEY,JSON.stringify(S))}catch(e){}setTimeout(()=>{toast('Du er blevet logget ud på denne enhed. Log ind igen på Min profil.');if(location.hash==='#profil')softRoute()},0)}}
   if(sbSess)sbSess.expires_at=now+(sbSess.expires_in||3600);   /* regnet fra enhedens eget ur: går uret forkert, passer serverens tidspunkt ikke med det */
   LS.setItem(SBK,JSON.stringify(sbSess))}
 const LOCALF=['rs','avg','owner','_r'];
