@@ -272,6 +272,9 @@ with sync_playwright() as p:
     N5.add_init_script("if(!localStorage.getItem('olrating-v1'))localStorage.setItem('olrating-v1',%s);"%json.dumps(json.dumps({**kb('un5','Venter på at blive delt'),'me':'Lucas'})))
     N5.goto(URL+'#smagning-nyenhed123'); N5.wait_for_timeout(4000); n5=sum(1 for l in M5.log if '/auth/v1/signup' in l); u5=sb(N5)['user']['id']
     check('login: en ny enhed, der åbner et link til en smagning, får kun én bruger, og dens øl er dens egen',n5==1 and len(M5.users)==1 and M5.t['beers'].get('un5',{}).get('owner')==u5 and 'Julesmagning' in N5.inner_text('#app'),(n5,list(M5.users),M5.t['beers'].get('un5',{}).get('owner'),u5)); c5.close()
+    if os.environ.get('VARIANT')=='luk':
+        for _pg in (K1,K2,K3,N5): _pg.context.close()
+        print('DIAG kontoens vinduer er lukket',flush=True)
     # --- enig eller uenig (swipe): stemmer på andres bedømmelser, tal hos den der har bedømt
     M2=Mock(); errs2=[]
     def ctx2(state):
@@ -431,12 +434,20 @@ with sync_playwright() as p:
     st_dst={"beers":[],"reviews":[],"me":"Lucas","tours":[{"id":"tdst","name":"Natten med en time ekstra","date":"2026-10-24T22:00","meet":"","note":"","host":"Lucas","stops":[{"name":"Bar A","time":"22:00","addr":""},{"name":"Bar B","time":"01:00","addr":""},{"name":"Bar C","time":"03:30","addr":""}],"members":[{"name":"Lucas"}]}]}
     P=at(st_dst,'2026-10-25T03:10'); P.goto(URL+'#byttur-tdst'); P.wait_for_timeout(800); cur=P.inner_text('.route li.cur') if P.query_selector('.route li.cur') else ''; P.context.close()
     check('datoer: byttur natten, hvor sommertiden slutter: kl. 03.10 er man ved stoppet kl. 01.00, ikke ved det kl. 03.30',('Bar B' in cur),cur)
+    import time as _tm
+    _tp=b.new_page(); _m0=len(M.log); _m5=len(M5.log); _tp.wait_for_timeout(5000); print('DIAG før datoløkken: åbne browservinduer',len(b.contexts),'kald på 5 sek. M',len(M.log)-_m0,'M5',len(M5.log)-_m5,'sidste M:',M.log[-4:],flush=True); _tp.context.close()
     badd=[]
     for when in ['2027-01-01T00:30','2028-02-29T12:00','2026-03-29T02:30','2026-10-25T02:30','2026-12-31T23:59']:   # nytår, skuddag, timen der ikke findes, timen der findes to gange, årets sidste minut
         P=at(sd,when)
         for h in ['','#aarets','#kalender','#toplisten','#profil','#dagbog','#beer-ud1','#byttur','#byttur-td1','#genstande']:
+            _t=_tm.time(); _n0=len(M.log); _n5=len(M5.log)
             P.goto(URL+h); P.wait_for_timeout(250)
-            if len(P.inner_text('#app'))<30: badd.append(when+h)
+            try: _len=len(P.inner_text('#app',timeout=8000))
+            except Exception as _e:
+                _len=0; print('DIAG HÆNGER',when,h or '#forside','%.2fs'%(_tm.time()-_t),'kald M',len(M.log)-_n0,'kald M5',len(M5.log)-_n5,'åbne browservinduer',len(b.contexts),str(_e).split(chr(10))[0][:150],flush=True)
+                print('DIAG   sidste kald M:',M.log[-6:],flush=True); print('DIAG   sidste kald M5:',M5.log[-4:],flush=True)
+            print('DIAG',when,h or '#forside','tekst',_len,'%.2fs'%(_tm.time()-_t),'kald M',len(M.log)-_n0,'kald M5',len(M5.log)-_n5,flush=True)
+            if _len<30: badd.append(when+h)
         P.context.close()
     check('datoer: alle sider virker nytårsnat, på skuddagen og når sommertiden skifter',not badd,badd)
     # gamle data: sådan så det gemte ud i den allerførste udgave (6172cd8). Felter, der er kommet til siden, mangler

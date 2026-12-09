@@ -1,38 +1,35 @@
 name: Login-kladde
-# Midlertidig: kører kun login-testen mod en lokal Supabase, mens testen bliver skrevet. Findes ikke på main.
+# Midlertidig, kun på test-grene: finder, hvor Safaris motor (WebKit) går i stå i datotesten. Kommer ikke på main.
 on:
   push:
     branches: ['test/**']
 jobs:
-  login:
-    name: Login mod Supabases egen motor (lokal kopi)
+  webkit:
+    name: Safaris motor, datotest (${{ matrix.variant }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [alene, alene-gammel, fuld, fuld-luk]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
-      - run: pip install playwright && python -m playwright install --with-deps chromium
-      - name: Start en lokal Supabase og læg databasen ind
-        id: sb
-        run: sh tests/lokal-supabase.sh
+      - run: pip install playwright && python -m playwright install --with-deps webkit
+      - name: Den gamle side fra før login-ændringen
+        if: matrix.variant == 'alene-gammel'
+        run: git show e9641b0:index.html > index.html && git show e9641b0:js/en.js > js/en.js && git show e9641b0:sw.js > sw.js
       - name: Start siden
         run: python3 -m http.server 8811 >/dev/null 2>&1 &
-      - name: Login med kode på mail, fra første enhed til slet konto
-        run: |
-          set -a; . /tmp/sb.env; set +a
-          python3 tests/e2e_konto.py
-      - name: Deling mellem to enheder, billeder, byttur, smagning og sletning
-        if: ${{ !cancelled() && steps.sb.outcome == 'success' }}
-        run: |
-          set -a; . /tmp/sb.env; set +a
-          E2E_LOCAL=1 python3 tests/e2e_supabase.py
-      - name: Log fra login-motoren (kun hvis noget fejlede)
-        if: ${{ failure() && steps.sb.outcome == 'success' }}
-        run: |
-          docker ps --format '{{.Names}}  {{.Status}}'
-          supabase --version
-          docker logs supabase_auth_olrating-test 2>&1 | tail -n 150
+      - name: Datotesten alene
+        if: startsWith(matrix.variant, 'alene')
+        run: BROWSER=webkit python3 -u tests/diag_webkit.py
+      - name: Hele test_sync.py
+        if: matrix.variant == 'fuld'
+        run: BROWSER=webkit python3 -u tests/test_sync.py
+      - name: Hele test_sync.py, kontoens vinduer lukkes efter kontotestene
+        if: matrix.variant == 'fuld-luk'
+        run: VARIANT=luk BROWSER=webkit python3 -u tests/test_sync.py
