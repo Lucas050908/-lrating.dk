@@ -172,6 +172,9 @@ with sync_playwright() as p:
     check('fjendtlig: almindelige øl vises stadig',H.eval_on_selector_all('#grid .card','e=>e.length')==1)
     for k in ['xss1','x" onmouseover="window.__xss=1','ok1']: M.t['beers'].pop(k,None)
     for k in ['rxss1','rxss2']: M.t['reviews'].pop(k,None)
+    # Vinduer, der er færdige, lukkes. Et åbent vindue synkroniserer hvert 30. sekund, og med mange af dem kunne Safaris motor (WebKit) på GitHub
+    # gå i stå i 5-30 sekunder ad gangen i de senere tests. Det var også sådan før kontoen kom til; to vinduer mere fik datotesten til at fejle.
+    for _pg in (A,Bp,H): _pg.context.close()
     # --- konto: login med kode på mail, samme konto på to enheder, mailvalg, log ud og slet
     kb=lambda i,n:{"beers":[{"id":i,"name":n,"brewery":"Testbryg","style":"Pilsner","abv":5,"size":"33 cl flaske","date":"2026-11-20","addedBy":"Lucas","img":""}],"reviews":[],"me":"Lucas"}
     sb=lambda pg:json.loads(pg.evaluate("localStorage.getItem('olrating-sb')"))
@@ -272,9 +275,7 @@ with sync_playwright() as p:
     N5.add_init_script("if(!localStorage.getItem('olrating-v1'))localStorage.setItem('olrating-v1',%s);"%json.dumps(json.dumps({**kb('un5','Venter på at blive delt'),'me':'Lucas'})))
     N5.goto(URL+'#smagning-nyenhed123'); N5.wait_for_timeout(4000); n5=sum(1 for l in M5.log if '/auth/v1/signup' in l); u5=sb(N5)['user']['id']
     check('login: en ny enhed, der åbner et link til en smagning, får kun én bruger, og dens øl er dens egen',n5==1 and len(M5.users)==1 and M5.t['beers'].get('un5',{}).get('owner')==u5 and 'Julesmagning' in N5.inner_text('#app'),(n5,list(M5.users),M5.t['beers'].get('un5',{}).get('owner'),u5)); c5.close()
-    if os.environ.get('VARIANT')=='luk':
-        for _pg in (K1,K2,K3,N5): _pg.context.close()
-        print('DIAG kontoens vinduer er lukket',flush=True)
+    for _pg in (K1,K2,K3,N5): _pg.context.close()
     # --- enig eller uenig (swipe): stemmer på andres bedømmelser, tal hos den der har bedømt
     M2=Mock(); errs2=[]
     def ctx2(state):
@@ -314,6 +315,7 @@ with sync_playwright() as p:
     W3.goto(URL+'#swipe'); W3.wait_for_timeout(400); W3.goto(URL+'#om'); W3.wait_for_timeout(400)
     check('besøg: at skifte side tæller ikke som et nyt besøg',M2.visits==v0+1,(v0,M2.visits))
     check('swipe: stemmen sendes, når tabellen findes',len(M2.rvotes)==3 and not ls(W3)['rvq'] and not errs2,(dict(M2.rvotes),errs2[:2]))
+    for _pg in (W1,W2,W3): _pg.context.close()
     # --- data må ikke forsvinde eller sidde fast: et billede, der afvises, en række, der afvises, og mange øl i databasen
     M3=Mock(); errs3=[]
     def ctx3(state,MM):
@@ -374,6 +376,7 @@ with sync_playwright() as p:
         if len(M3.t['reviews'])>nr: break
         D1.wait_for_timeout(500)
     check('langsomt net: en bedømmelse, der gemmes midt i en synkronisering, deles lige efter',len(M3.t['reviews'])>nr and D1.evaluate('window.__slow')==1,(nr,len(M3.t['reviews'])))
+    D1.context.close()
     # mange øl: Supabase giver højst 1000 rækker pr. svar. Egne øl længere nede må ikke forsvinde fra enheden
     M4=Mock(); D2=ctx3({"beers":[ob('um1','Min gamle øl')],"reviews":[{"id":"rm9","beer":"um1","who":"Lucas","date":"2026-11-20","s":C,"text":""}],"me":"Lucas"},M4); D2.goto(URL); D2.wait_for_timeout(3000)
     for i in range(1150):
@@ -387,6 +390,7 @@ with sync_playwright() as p:
     t0=D2.evaluate("performance.now()"); D2.goto(URL+'#alle'); D2.wait_for_selector('#grid .card'); ms=D2.evaluate("performance.now()")
     D2.fill('#q','Mængdeøl 114'); D2.wait_for_timeout(500); nq=D2.eval_on_selector_all('#grid .card[href^="#beer-"]','e=>e.map(x=>x.getAttribute("href"))')
     check('mange øl: Alle øl kan vises og søges i',sorted(nq)==sorted(['#beer-mb114','#beer-mb1114']+[f'#beer-mb{i}' for i in range(1140,1150)]),(nq,round(ms-t0)))
+    D2.context.close()
     # uden net: en ny øl med billede og bedømmelse, en byttur med stop og en smagning, lavet uden forbindelse, deles alle, når nettet er tilbage
     M7=Mock(); O7=ctx3({"beers":[],"reviews":[],"me":"Lucas"},M7); O7.goto(URL); O7.wait_for_timeout(2500); M7.down=True
     O7.goto(URL+'#tilfoej'); O7.wait_for_timeout(600); O7.set_input_files('#bImg',files=[{'name':'o.jpg','mimeType':'image/jpeg','buffer':JPG}])

@@ -10,23 +10,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [gammel-alt, gammel-test-ny-side, ny-luk, ny-luk-2]
+        variant: [luk-alt-1, luk-alt-2, luk-alt-3]
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install playwright && python -m playwright install --with-deps webkit
-      - name: Den gamle side fra før login-ændringen
-        if: matrix.variant == 'gammel-alt'
-        run: git show e9641b0:index.html > index.html && git show e9641b0:js/en.js > js/en.js && git show e9641b0:sw.js > sw.js
       - name: Start siden
         run: python3 -m http.server 8811 >/dev/null 2>&1 &
-      - name: Den gamle test_sync.py (målinger med 8 sekunders grænse)
-        if: startsWith(matrix.variant, 'gammel')
-        run: DIAG_T=8000 BROWSER=webkit python3 -u tests/test_sync_gammel.py
-      - name: Den nye test_sync.py, kontoens vinduer lukkes efter kontotestene (normal grænse på 30 sekunder)
-        if: startsWith(matrix.variant, 'ny-luk')
-        run: VARIANT=luk DIAG_T=30000 BROWSER=webkit python3 -u tests/test_sync.py
+      - name: test_sync.py, hvor færdige vinduer lukkes (normal grænse på 30 sekunder)
+        run: DIAG_T=8000 BROWSER=webkit python3 -u tests/test_sync.py
