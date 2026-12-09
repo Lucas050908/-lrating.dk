@@ -4,20 +4,20 @@ on:
   push:
     branches: ['test/**']
 jobs:
-  webkit:
-    name: Safaris motor, datotest (${{ matrix.variant }})
+  sync:
+    name: test_sync.py i ${{ matrix.browser }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        variant: [luk-alt-1, luk-alt-2, luk-alt-3]
+        browser: [firefox, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright && python -m playwright install --with-deps webkit
+      - run: pip install playwright && python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Start siden
         run: python3 -m http.server 8811 >/dev/null 2>&1 &
-      - name: test_sync.py, hvor færdige vinduer lukkes (normal grænse på 30 sekunder)
-        run: DIAG_T=8000 BROWSER=webkit python3 -u tests/test_sync.py
+      - name: To enheder deler data
+        run: BROWSER=${{ matrix.browser }} python3 -u tests/test_sync.py

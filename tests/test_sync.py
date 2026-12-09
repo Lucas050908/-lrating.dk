@@ -194,6 +194,7 @@ with sync_playwright() as p:
     K1.goto(URL+'robots.txt'); K1.evaluate("(()=>{const a=JSON.parse(localStorage.getItem('olrating-ac'));a.sent=Date.now()-120000;localStorage.setItem('olrating-ac',JSON.stringify(a))})()"); K1.goto(URL+'#profil'); K1.wait_for_timeout(1500)
     free=(K1.is_enabled('#acAgain'),K1.is_visible('#acWait')); M.freq=60; K1.click('#acAgain'); K1.wait_for_timeout(900); t=K1.inner_text('#toast')
     check('konto: beder man om en ny kode for hurtigt, står der hvor længe man skal vente',free==(True,False) and re.search(r'Vent \d+ sek\.',t) is not None and K1.is_disabled('#acAgain') and K1.is_visible('#acWait') and len(M.mails)==nm,(free,t)); M.freq=0
+    M.freq=0   # grænsen gælder kun her. Ellers afhænger resten af, om der tilfældigvis er gået et minut mellem to koder til samme konto (Firefox var hurtig nok til, at det ikke var)
     K1.fill('#acCode','000000'); K1.click('#acctCode button'); K1.wait_for_timeout(1000)
     check('konto: en forkert kode afvises',K1.query_selector('#acCode') is not None and not M.users[uid1]['email'] and 'passer ikke' in K1.inner_text('#toast'),K1.inner_text('#toast'))
     K1.fill('#acCode','123'); K1.click('#acctCode button'); K1.wait_for_timeout(400); short=K1.inner_text('#toast')
@@ -438,20 +439,12 @@ with sync_playwright() as p:
     st_dst={"beers":[],"reviews":[],"me":"Lucas","tours":[{"id":"tdst","name":"Natten med en time ekstra","date":"2026-10-24T22:00","meet":"","note":"","host":"Lucas","stops":[{"name":"Bar A","time":"22:00","addr":""},{"name":"Bar B","time":"01:00","addr":""},{"name":"Bar C","time":"03:30","addr":""}],"members":[{"name":"Lucas"}]}]}
     P=at(st_dst,'2026-10-25T03:10'); P.goto(URL+'#byttur-tdst'); P.wait_for_timeout(800); cur=P.inner_text('.route li.cur') if P.query_selector('.route li.cur') else ''; P.context.close()
     check('datoer: byttur natten, hvor sommertiden slutter: kl. 03.10 er man ved stoppet kl. 01.00, ikke ved det kl. 03.30',('Bar B' in cur),cur)
-    import time as _tm
-    _DT=int(os.environ.get('DIAG_T','30000'))
-    _tp=b.new_page(); _m0=len(M.log); _tp.wait_for_timeout(5000); print('DIAG før datoløkken: åbne browservinduer',len(b.contexts),'kald på 5 sek. M',len(M.log)-_m0,flush=True); _tp.context.close()
     badd=[]
     for when in ['2027-01-01T00:30','2028-02-29T12:00','2026-03-29T02:30','2026-10-25T02:30','2026-12-31T23:59']:   # nytår, skuddag, timen der ikke findes, timen der findes to gange, årets sidste minut
         P=at(sd,when)
         for h in ['','#aarets','#kalender','#toplisten','#profil','#dagbog','#beer-ud1','#byttur','#byttur-td1','#genstande']:
-            _t=_tm.time(); _n0=len(M.log)
-            try:
-                P.goto(URL+h,timeout=_DT); P.wait_for_timeout(250); _len=len(P.inner_text('#app',timeout=_DT))
-            except Exception as _e:
-                _len=0; print('DIAG HÆNGER',when,h or '#forside','%.2fs'%(_tm.time()-_t),'kald M',len(M.log)-_n0,'åbne browservinduer',len(b.contexts),str(_e).split(chr(10))[0][:150],flush=True)
-            print('DIAG',when,h or '#forside','tekst',_len,'%.2fs'%(_tm.time()-_t),'kald M',len(M.log)-_n0,flush=True)
-            if _len<30: badd.append(when+h)
+            P.goto(URL+h); P.wait_for_timeout(250)
+            if len(P.inner_text('#app'))<30: badd.append(when+h)
         P.context.close()
     check('datoer: alle sider virker nytårsnat, på skuddagen og når sommertiden skifter',not badd,badd)
     # gamle data: sådan så det gemte ud i den allerførste udgave (6172cd8). Felter, der er kommet til siden, mangler
