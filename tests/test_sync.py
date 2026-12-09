@@ -194,6 +194,7 @@ with sync_playwright() as p:
     K1.goto(URL+'robots.txt'); K1.evaluate("(()=>{const a=JSON.parse(localStorage.getItem('olrating-ac'));a.sent=Date.now()-120000;localStorage.setItem('olrating-ac',JSON.stringify(a))})()"); K1.goto(URL+'#profil'); K1.wait_for_timeout(1500)
     free=(K1.is_enabled('#acAgain'),K1.is_visible('#acWait')); M.freq=60; K1.click('#acAgain'); K1.wait_for_timeout(900); t=K1.inner_text('#toast')
     check('konto: beder man om en ny kode for hurtigt, står der hvor længe man skal vente',free==(True,False) and re.search(r'Vent \d+ sek\.',t) is not None and K1.is_disabled('#acAgain') and K1.is_visible('#acWait') and len(M.mails)==nm,(free,t)); M.freq=0
+    M.freq=0   # grænsen gælder kun her. Ellers afhænger resten af, om der tilfældigvis er gået et minut mellem to koder til samme konto (Firefox var hurtig nok til, at det ikke var)
     K1.fill('#acCode','000000'); K1.click('#acctCode button'); K1.wait_for_timeout(1000)
     check('konto: en forkert kode afvises',K1.query_selector('#acCode') is not None and not M.users[uid1]['email'] and 'passer ikke' in K1.inner_text('#toast'),K1.inner_text('#toast'))
     K1.fill('#acCode','123'); K1.click('#acctCode button'); K1.wait_for_timeout(400); short=K1.inner_text('#toast')

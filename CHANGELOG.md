@@ -4,9 +4,10 @@ Nyeste øverst. Hver ny ting skrives her i samme commit, som den laves i.
 
 ## 2026-12-09
 
-### Morgen (07:34–08:56): testen i Safaris motor
+### Morgen (07:34–09:33): testen i Safaris motor
 - **Testen "To enheder deler data" fejlede i Safaris motor (WebKit) på GitHub efter login-ændringen.** Det var ikke siden: alle tjek af login og konto bestod også i Safaris motor. Testen lod omkring 11 browservinduer stå åbne, og hvert af dem synkroniserede hvert 30. sekund. Så gik Safaris motor i stå i fra 5 til over 30 sekunder ad gangen. Udgaven fra før login-ændringen gjorde det samme (pauser på over 8 sekunder), bare under grænsen på 30 sekunder. Med kontotestens to vinduer mere kom én pause over grænsen, i datotesten til sidst.
 - **Nu lukkes hvert vindue, når testen er færdig med det** (de to første enheder og fjendtlig-testen, kontoens fire vinduer, swipe-testens tre og de to datatests). Prøvet tre gange i Safaris motor: nu er der kun ét vindue åbent, når datotesten kører, og ingen af dens 50 sider tog over et halvt sekund (før op til over 30).
+- **Kontotestens grænse for mails gjaldt for længe.** Testen af "Send koden igen" satte en grænse på ét minut mellem to koder til samme konto, men slog den ikke fra igen. Resten af kontotesten virkede kun, fordi der tilfældigvis gik over et minut mellem to koder. Med færre åbne vinduer blev Firefox så hurtig, at den næste kode kom for tidligt, og testen fejlede. Nu gælder grænsen kun i sin egen test.
 - **`DRIFT.md`:** En note om pauserne og om at lukke vinduer i nye tests.
 
 ## 2026-12-04
