@@ -163,7 +163,9 @@ def main():
           for(const k in x){const v=x[k];if(typeof v!=='string'){bad.push('ikke tekst: '+k);continue}if(v!==k&&Object.prototype.hasOwnProperty.call(x,v)&&x[v]!==v)bad.push('kæde: '+k+' -> '+v+' -> '+x[v])}
           return {n:Object.keys(x).length,r:E.r.length,bad}}""")
         # navnet: browserens egen oversættelse (fx Chrome eller Safari) må ikke lave ølrating om til "beer rating". Logoerne er markeret med translate="no"
-        logos=pg.evaluate("()=>[...document.querySelectorAll('.logo span,.ldn')].map(e=>[e.textContent.trim(),e.getAttribute('translate'),e.classList.contains('notranslate')])")
+        # (indlæsningsskærmen fjerner sig selv efter knap et sekund, så den tjekkes i filen i stedet for på siden)
+        logos=pg.evaluate("()=>[...document.querySelectorAll('.logo span')].map(e=>[e.textContent.trim(),e.getAttribute('translate'),e.classList.contains('notranslate')])")
+        logos_src=re.findall(r'<span[^>]*>ølrating<b>\.dk</b></span>',open(os.path.join(ROOT,'index.html'),encoding='utf-8').read())
         # beskeder (toast, confirm, prompt) står kun i koden, så de tjekkes direkte mod ordbogen
         src=open(os.path.join(ROOT,'index.html'),encoding='utf-8').read(); lits=[]
         for m in re.finditer(r"(?:toast|confirm|prompt)\(",src):
@@ -262,7 +264,7 @@ def main():
     check('[en] brugernes eget indhold er ikke oversat',not lost,lost)
     check('[en] tal har punktum på engelsk og komma på dansk',any(t=='4.5' for t in en['#beer-a1']) and any(t=='4,5' for t in da['#beer-a1']),[t for t in en['#beer-a1'] if re.match(r'^\d[.,]\d$',t)][:5])
     brand=sorted({t for k in en for t in en[k] if re.search(r'(?i)rating\.dk|beer ?rating',t) and 'ølrating.dk' not in t})
-    check('[en] navnet ølrating.dk bliver ikke oversat, og browserens egen oversættelse lader logoerne være',not brand and len(logos)>=3 and all(l[0]=='ølrating.dk' and l[1]=='no' and l[2] for l in logos),(brand[:4],logos))
+    check('[en] navnet ølrating.dk bliver ikke oversat, og browserens egen oversættelse lader logoerne være',not brand and len(logos)>=2 and all(l[0]=='ølrating.dk' and l[1]=='no' and l[2] for l in logos) and len(logos_src)>=3 and all('translate="no"' in x for x in logos_src),(brand[:4],logos,logos_src))
     if dump:
         json.dump({'missing':missing,'kind':kind,'da':da},open(dump,'w',encoding='utf-8'),ensure_ascii=False,indent=0)
         print('skrev',dump,len(missing),'mangler')

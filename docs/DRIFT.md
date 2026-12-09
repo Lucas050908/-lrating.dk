@@ -92,4 +92,6 @@ Jobbet "Supabases egen motor" henter den nyeste udgave af Supabases værktøj og
 
 Safaris motor (WebKit) går i stå i flere sekunder ad gangen på GitHub, når mange vinduer er åbne i samme test og synkroniserer med den efterlignede database. Det er testmiljøet, ikke siden (prøvet 09-12-2026 med udgaven fra før login-ændringen: samme pauser). Derfor lukker `test_sync.py` hvert vindue, når testen er færdig med det. Laver du en ny del i `test_sync.py`, så luk dens vinduer til sidst (`side.context.close()`).
 
+Kendt støj: I Safaris motor fejler tjekket "sprogmenuen skifter med det samme … og beholder stedet på siden" af og til på siden `#tilfoej` (set 04-12 og 09-12-2026). Det består, når jobbet køres igen, og i Chrome og Firefox.
+
 Kendt støj: "Failed to load resource" i WebKit, når databasen svarer med en fejlkode, som testen selv fremkalder. Fra 28-11 tæller den kun ikke med, når der faktisk er kommet et fejlsvar fra databasen i den fane (`test_sync.py`).
