@@ -4,20 +4,20 @@ on:
   push:
     branches: ['test/**']
 jobs:
-  sync:
-    name: test_sync.py i ${{ matrix.browser }}
+  en:
+    name: test_en.py i Safaris motor (${{ matrix.n }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        browser: [firefox, webkit]
+        n: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright && python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: pip install playwright && python -m playwright install --with-deps webkit
       - name: Start siden
         run: python3 -m http.server 8811 >/dev/null 2>&1 &
-      - name: To enheder deler data
-        run: BROWSER=${{ matrix.browser }} python3 -u tests/test_sync.py
+      - name: Den engelske version
+        run: BROWSER=webkit python3 -u tests/test_en.py
